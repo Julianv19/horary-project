@@ -1,0 +1,117 @@
+<%- include('../partials/header') %>
+
+<section class="hero"><h1>Restricciones · <%= usuario.nombre %></h1></section>
+<p class="muted">El generador consulta estas restricciones antes de asignar turnos. Las
+obligatorias (médica, académica, vacaciones aprobadas, turno fijo, días/franjas no disponibles)
+nunca se incumplen.</p>
+
+<%- include('../partials/components/alert', { flash }) %>
+
+<h2>Agregar restricción</h2>
+<form method="post" action="/colaboradores/<%= usuario.id %>/restricciones" class="form-card">
+  <%- include('../partials/csrf') %>
+  <div class="field">
+    <label for="tipo">Tipo <span class="req">*</span></label>
+    <select name="tipo" id="tipo" required>
+      <% tipos.forEach(t => { %><option value="<%= t.val %>"><%= t.label %></option><% }) %>
+    </select>
+  </div>
+  <div class="grid-2">
+    <div class="field">
+      <label for="turno">Turno (fijo / médica / académica)</label>
+      <select name="turno" id="turno">
+        <% turnos.forEach(t => { %><option value="<%= t.val %>"><%= t.label %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label>Estado (solo vacaciones)</label>
+      <select name="estado">
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="APROBADA">Aprobada</option>
+        <option value="RECHAZADA">Rechazada</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="field"><label>Desde (rango)</label><input type="date" name="fecha_inicio"></div>
+    <div class="field"><label>Hasta (rango)</label><input type="date" name="fecha_fin"></div>
+  </div>
+  <div class="grid-2">
+    <div class="field"><label>Franja no disponible — desde</label><input type="time" name="hora_inicio"></div>
+    <div class="field"><label>Franja no disponible — hasta</label><input type="time" name="hora_fin"></div>
+  </div>
+  <div class="field">
+    <label>Días de la semana afectados</label>
+    <div class="dias-check">
+      <% DIAS.forEach((d, i) => { %>
+        <label class="dchk"><input type="checkbox" name="dias_semana" value="<%= i %>"> <%= d.slice(0,3) %></label>
+      <% }) %>
+    </div>
+  </div>
+  <div class="field"><label>Detalle / motivo</label><input type="text" name="motivo" placeholder="Opcional"></div>
+  <div class="form-actions">
+    <button type="submit" class="btn">Guardar restricción</button>
+    <a class="btn ghost" href="/colaboradores">Volver a colaboradores</a>
+  </div>
+</form>
+
+<h2>Restricciones del colaborador</h2>
+<% if (restricciones.length === 0) { %>
+  <p class="muted">No tiene restricciones registradas.</p>
+<% } else { %>
+  <table>
+    <thead><tr><th>Tipo</th><th>Detalle</th><th>Rango / Franja</th><th>Días</th><th>Estado</th><th>Activa</th><th class="acciones">Acciones</th></tr></thead>
+    <tbody>
+      <% restricciones.forEach(r => { %>
+        <tr class="<%= r.activa ? '' : 'inactiva' %>">
+          <td><strong><%= { MEDICA:'Médica', ACADEMICA:'Académica', VACACIONES:'Vacaciones', TURNO_FIJO:'Turno fijo', DIAS_NO_DISPONIBLE:'Días no disp.', FRANJA_NO_DISPONIBLE:'Franja no disp.', OTRO:'Otro' }[r.tipo] || r.tipo %></strong></td>
+          <td>
+            <% if (r.turno) { %>Turno <%= r.turno === 'MANANA' ? 'Mañana' : 'Tarde-noche' %><% } %>
+            <% if (r.motivo) { %><%= r.turno ? ' · ' : '' %><%= r.motivo %><% } %>
+            <% if (!r.turno && !r.motivo) { %>—<% } %>
+          </td>
+          <td>
+            <% if (r.fecha_inicio || r.fecha_fin) { %>
+              <%= r.fecha_inicio || '…' %> → <%= r.fecha_fin || '…' %>
+            <% } else if (r.hora_inicio || r.hora_fin) { %>
+              <%= r.hora_inicio || '…' %> - <%= r.hora_fin || '…' %>
+            <% } else { %>—<% } %>
+          </td>
+          <td>
+            <% if (r.dias_semana) {
+                 const ds = r.dias_semana.split(',').map(x => DIAS[Number(x)] ? DIAS[Number(x)].slice(0,3) : x).join(', ');
+            %>
+              <%= ds %>
+            <% } else { %>todos<% } %>
+          </td>
+          <td>
+            <% if (r.tipo === 'VACACIONES') { %>
+              <form method="post" action="/colaboradores/<%= usuario.id %>/restricciones/<%= r.id %>/estado" style="display:inline">
+                <%- include('../partials/csrf') %>
+                <select name="estado" onchange="this.form.submit()" class="swatch-select">
+                  <option value="PENDIENTE" <%= r.estado === 'PENDIENTE' ? 'selected' : '' %>>Pendiente</option>
+                  <option value="APROBADA" <%= r.estado === 'APROBADA' ? 'selected' : '' %>>Aprobada</option>
+                  <option value="RECHAZADA" <%= r.estado === 'RECHAZADA' ? 'selected' : '' %>>Rechazada</option>
+                </select>
+              </form>
+            <% } else { %>—<% } %>
+          </td>
+          <td>
+            <form method="post" action="/colaboradores/<%= usuario.id %>/restricciones/<%= r.id %>/toggle" style="display:inline">
+              <%- include('../partials/csrf') %>
+              <button class="pill <%= r.activa ? 'yes' : 'no' %>" type="submit"><%= r.activa ? 'Sí' : 'No' %></button>
+            </form>
+          </td>
+          <td class="acciones">
+            <form method="post" action="/colaboradores/<%= usuario.id %>/restricciones/<%= r.id %>/eliminar" onsubmit="return confirm('¿Eliminar esta restricción?');">
+              <%- include('../partials/csrf') %>
+              <button class="link danger" type="submit">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include('../partials/footer') %>
