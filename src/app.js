@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env, isDev } from './config/env.js';
 import router from './routes/index.js';
+import apiRouter from './routes/api.js';
 import resources from './config/resources.js';
 import { cargarCuenta } from './middleware/auth.js';
 import { securityHeaders, csrf } from './middleware/security.js';
@@ -55,6 +56,9 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax', secure: !isDev, maxAge: 1000 * 60 * 60 * 8 },
 }));
 app.use(cargarCuenta);
+
+// --- API JSON para el frontend React (SPA). Va antes del CSRF/EJS; usa sesión. ---
+app.use('/api', apiRouter);
 
 // Variables disponibles en todas las vistas (antes del CSRF, para que su
 // página de error también disponga de ellas).
