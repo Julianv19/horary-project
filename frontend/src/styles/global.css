@@ -155,6 +155,13 @@ a.btn { text-decoration: none; }
 .data-table tbody tr:hover td { background: #fff6da; }
 .row-actions { display: flex; gap: 0.75rem; white-space: nowrap; }
 
+/* ---- Pills y swatches ---- */
+.pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 600; }
+.pill.yes { background: var(--color-ok-soft); color: var(--color-ok); }
+.pill.no { background: #f1f1f3; color: #6b7280; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; border: 1px solid var(--color-line); }
+.field input[type='color'] { width: 60px; height: 36px; padding: 2px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
+
 /* ---- Etiquetas de estado ---- */
 .estado-badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
 .est-disp { background: var(--color-ok-soft); color: var(--color-ok); }

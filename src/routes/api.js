@@ -5,6 +5,7 @@ import { Router } from 'express';
 import * as authApi from '../controllers/api/authApiController.js';
 import * as dashboardApi from '../controllers/api/dashboardApiController.js';
 import * as colaboradoresApi from '../controllers/api/colaboradoresApiController.js';
+import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/catalogosApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -34,5 +35,15 @@ api.get('/colaboradores/:id', requireAdmin, colaboradoresApi.get);
 api.post('/colaboradores', requireAdmin, colaboradoresApi.create);
 api.put('/colaboradores/:id', requireAdmin, colaboradoresApi.update);
 api.delete('/colaboradores/:id', requireAdmin, colaboradoresApi.remove);
+
+// --- Catálogos (CRUD genérico) ---
+api.get('/opciones', requireAdmin, opcionesCatalogos);
+for (const [nombre, h] of Object.entries(catalogos)) {
+  api.get(`/${nombre}`, requireAdmin, h.list);
+  api.get(`/${nombre}/:id`, requireAdmin, h.get);
+  api.post(`/${nombre}`, requireAdmin, h.create);
+  api.put(`/${nombre}/:id`, requireAdmin, h.update);
+  api.delete(`/${nombre}/:id`, requireAdmin, h.remove);
+}
 
 export default api;
