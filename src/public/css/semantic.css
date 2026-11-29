@@ -1,0 +1,67 @@
+/* =====================================================================
+   semantic.css — Capa de Variables Semánticas
+   Mapea los tokens de diseño a roles semánticos en la interfaz.
+   Inspirado en semantic.css de Cafeterito.
+   ===================================================================== */
+
+:root {
+  /* --- Superficies y Fondos --- */
+  --semantic-bg: var(--color-bg-warm);
+  --semantic-surface: var(--color-white);
+  --semantic-surface-subtle: var(--color-gray-50);
+  --semantic-surface-highlight: var(--color-primary-200);
+
+  /* --- Textos y Contenido --- */
+  --semantic-text-primary: var(--color-ink);
+  --semantic-text-secondary: var(--color-muted);
+  --semantic-text-inverse: var(--color-white);
+  --semantic-text-brand: var(--color-brand-700);
+  --semantic-text-accent: var(--color-brand-500);
+
+  /* --- Bordes y Separadores --- */
+  --semantic-border: var(--color-line);
+  --semantic-border-strong: var(--color-line-dark);
+
+  /* --- Marca y Acciones --- */
+  --semantic-brand-primary: var(--color-primary-500);
+  --semantic-brand-primary-dark: var(--color-primary-700);
+  --semantic-action: var(--color-brand-500);
+  --semantic-action-hover: var(--color-brand-700);
+  --semantic-action-soft: var(--color-brand-100);
+
+  /* --- Estados Funcionales --- */
+  --semantic-success-bg: var(--color-success-bg);
+  --semantic-success-border: var(--color-success-border);
+  --semantic-success-text: var(--color-success-text);
+
+  --semantic-warning-bg: var(--color-warning-bg);
+  --semantic-warning-border: var(--color-warning-border);
+  --semantic-warning-text: var(--color-warning-text);
+
+  --semantic-danger-bg: var(--color-danger-bg);
+  --semantic-danger-border: var(--color-danger-border);
+  --semantic-danger-text: var(--color-danger-text);
+
+  --semantic-info-bg: var(--color-info-bg);
+  --semantic-info-border: var(--color-info-border);
+  --semantic-info-text: var(--color-info-text);
+
+  /* --- Variables heredadas para total compatibilidad --- */
+  --bg: var(--semantic-bg);
+  --surface: var(--semantic-surface);
+  --ink: var(--semantic-text-primary);
+  --muted: var(--semantic-text-secondary);
+  --primary: var(--semantic-brand-primary);
+  --primary-dark: var(--semantic-brand-primary-dark);
+  --brand: var(--semantic-action);
+  --brand-dark: var(--semantic-action-hover);
+  --brand-soft: var(--semantic-action-soft);
+  --yellow-soft: var(--semantic-surface-highlight);
+  --accent: var(--semantic-action);
+  --line: var(--semantic-border);
+  --radius: var(--radius-lg);
+  --radius-sm: var(--radius-sm);
+  --shadow: var(--shadow-base);
+  --shadow-lg: var(--shadow-lg);
+  --font: var(--font-family-base);
+}

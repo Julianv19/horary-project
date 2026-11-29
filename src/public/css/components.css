@@ -1,0 +1,823 @@
+/* =====================================================================
+   components.css — Componentes de UI Reutilizables de Horary
+   Inspirado en shared/components de Cafeterito.
+   ===================================================================== */
+
+/* =====================================================================
+   1. BOTONES Y ENLACES DE ACCIÓN
+   ===================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--brand);
+  color: #fff;
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 2px 8px rgba(228, 0, 43, 0.25);
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--brand-dark);
+  box-shadow: 0 4px 12px rgba(228, 0, 43, 0.35);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.btn.ghost:hover {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.hero .btn.ghost {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--brand-dark);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: none;
+}
+
+.hero .btn.ghost:hover {
+  background: #fff;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--brand);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+  transition: color var(--transition-fast);
+}
+
+.link:hover {
+  text-decoration: underline;
+  color: var(--brand-dark);
+}
+
+.link.danger {
+  color: var(--color-danger-text);
+}
+
+.link.danger:hover {
+  color: #8c1a17;
+}
+
+.link.x {
+  font-size: 0.8rem;
+}
+
+/* =====================================================================
+   2. ENCABEZADO DESTACADO (HERO)
+   ===================================================================== */
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: linear-gradient(100deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: var(--ink);
+  padding: 1.1rem 1.4rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  margin-bottom: 1.25rem;
+  border-left: 6px solid var(--brand);
+}
+
+.hero h1 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.hero .muted {
+  color: #6b5a33;
+}
+
+.hero select,
+.hero input {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.6rem;
+}
+
+.sede-select select {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* =====================================================================
+   3. TARJETAS (CARDS & METRICS)
+   ===================================================================== */
+.cards {
+  display: flex;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  flex-wrap: wrap;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  min-width: 150px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--brand);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.card-num {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--brand);
+  line-height: 1.1;
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Variantes de estado para tarjetas */
+.card.card-estado.est-disp::before { background: var(--color-success-text); }
+.card.card-estado.est-disp .card-num { color: var(--color-success-text); }
+.card.card-estado.est-desc::before { background: var(--color-info-text); }
+.card.card-estado.est-desc .card-num { color: var(--color-info-text); }
+.card.card-estado.est-inc::before  { background: var(--color-danger-text); }
+.card.card-estado.est-inc .card-num  { color: var(--color-danger-text); }
+.card.card-estado.est-vac::before  { background: var(--color-purple-text); }
+.card.card-estado.est-vac .card-num  { color: var(--color-purple-text); }
+.card.card-estado.est-ind::before  { background: var(--color-warning-text); }
+.card.card-estado.est-ind .card-num  { color: var(--color-warning-text); }
+
+/* =====================================================================
+   4. PÍLDORAS, BADGES Y ETIQUETAS DE ESTADO
+   ===================================================================== */
+.estado-badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.est-disp { background: var(--color-success-bg); color: var(--color-success-text); }
+.est-desc { background: var(--color-info-bg);    color: var(--color-info-text); }
+.est-inc  { background: var(--color-danger-bg);  color: var(--color-danger-text); }
+.est-vac  { background: var(--color-purple-bg);  color: var(--color-purple-text); }
+.est-ind  { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.est-aus  { background: #f1f1f3; color: #555555; }
+.est-off  { background: #f1f1f3; color: #999999; }
+
+.pill {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.pill.yes { background: var(--color-success-bg); color: var(--color-success-text); }
+.pill.no  { background: #f1f1f3; color: #6b7280; }
+.pill.t-inc { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.pill.t-lic { background: var(--color-info-bg);   color: var(--color-info-text); }
+.pill.t-vac { background: var(--color-success-bg); color: var(--color-success-text); }
+.pill.t-per { background: #f1f1f3; color: #6b7280; }
+
+.aus {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-xs);
+  padding: 0 0.25rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  vertical-align: middle;
+  border: 1px solid var(--line);
+}
+
+.rol-chip {
+  color: #fff;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rol-chip.sm {
+  font-size: 0.68rem;
+  padding: 0.1rem 0.4rem;
+}
+
+.jornada-tag {
+  display: inline-block;
+  background: var(--line);
+  color: var(--ink);
+  border-radius: var(--radius-xs);
+  padding: 0 0.35rem;
+  font-size: var(--font-size-xs);
+  margin-left: 0.35rem;
+}
+
+.turno-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #eef2f7;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
+  margin: 0.15rem 0.25rem 0.15rem 0;
+  font-size: var(--font-size-sm);
+}
+
+.turno-chip form {
+  margin: 0;
+}
+
+/* =====================================================================
+   5. TABLAS Y CUADRÍCULAS DE DATOS
+   ===================================================================== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+th, td {
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+thead th {
+  background: var(--yellow-soft);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6b4e00;
+  font-weight: var(--font-weight-bold);
+}
+
+tbody tr:nth-child(even) td {
+  background: #fdfbf5;
+}
+
+tbody tr:hover td {
+  background: #fff6da;
+}
+
+tr.inactiva {
+  opacity: 0.5;
+}
+
+td.acciones, th.acciones {
+  white-space: nowrap;
+  width: 1%;
+}
+
+td.acciones {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+td.acciones form {
+  margin: 0;
+}
+
+/* Cuadrículas de cobertura / horario */
+.scroll-x {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+table.grid {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+table.grid th,
+table.grid td {
+  border: 1px solid var(--line);
+  padding: 0.3rem 0.45rem;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+table.grid thead th {
+  background: #fafafa;
+  position: sticky;
+  top: 0;
+}
+
+table.grid .sticky {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  text-align: left;
+  z-index: 1;
+}
+
+table.grid thead th.sticky {
+  z-index: 2;
+}
+
+table.grid .num {
+  text-align: center;
+}
+
+input.cel {
+  width: 44px;
+  padding: 0.25rem;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* Celdas de cobertura */
+.cell {
+  font-weight: var(--font-weight-semibold);
+}
+
+td.cell.gap  { background: var(--color-danger-bg);  color: var(--color-danger-text); }
+td.cell.over { background: var(--color-warning-bg); color: var(--color-warning-text); }
+td.cell.okc  { background: var(--color-success-bg); color: var(--color-success-text); }
+
+.pill.cell { display: inline-block; }
+.pill.cell.gap  { background: var(--color-danger-bg);  color: var(--color-danger-text); }
+.pill.cell.over { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.pill.cell.okc  { background: var(--color-success-bg); color: var(--color-success-text); }
+
+table.grid tr.total td {
+  background: #f1f1f3;
+  font-weight: var(--font-weight-bold);
+}
+
+/* Cuadrícula detallada por colaborador */
+table.detalle td,
+table.detalle th {
+  min-width: 26px;
+}
+
+table.detalle tr.area-head td {
+  background: #eef2f7;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  font-size: var(--font-size-xs);
+}
+
+table.detalle tr.area-head .sticky {
+  background: #eef2f7;
+}
+
+table.detalle td.on {
+  padding: 0;
+}
+
+table.detalle tr.subtotal td {
+  background: #fafafa;
+  font-weight: var(--font-weight-semibold);
+  font-size: 0.78rem;
+}
+
+table.detalle tr.subtotal .sticky {
+  background: #fafafa;
+}
+
+table.detalle tr.total .sticky {
+  background: #f1f1f3;
+}
+
+table.detalle .sticky {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+p.descansan {
+  margin-top: 0.35rem;
+}
+
+.chip {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin: 0 0.15rem;
+  border: 1px solid var(--line);
+}
+
+.chip.gap  { background: var(--color-danger-bg); }
+.chip.over { background: var(--color-warning-bg); }
+.chip.okc  { background: var(--color-success-bg); }
+
+/* =====================================================================
+   6. ALERTAS Y MENSAJES DE ESTADO
+   ===================================================================== */
+.alert {
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-sm);
+  margin: 1rem 0;
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.alert.ok {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
+}
+
+.alert.err {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+
+.alert.warn {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
+}
+
+.alert.validacion ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* =====================================================================
+   7. FORMULARIOS
+   ===================================================================== */
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.4rem;
+  box-shadow: var(--shadow);
+  max-width: 560px;
+}
+
+.field {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field label {
+  font-weight: var(--font-weight-semibold);
+  font-size: 0.9rem;
+}
+
+.field .req {
+  color: var(--brand);
+}
+
+.field input[type=text],
+.field input[type=email],
+.field input[type=number],
+.field input[type=password],
+.field input[type=date],
+.field input[type=month],
+.field input[type=time],
+.field select,
+.field textarea {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.field input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+}
+
+.field input[type=color] {
+  width: 60px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.field .help {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.dias-check {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.dias-check .dchk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+}
+
+.dias-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+
+@media (max-width: 560px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+.form-card.inline {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  max-width: none;
+}
+
+.form-card.inline .field {
+  margin-bottom: 0;
+}
+
+.form-card.inline .form-actions {
+  margin-top: 0;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: var(--font-weight-regular);
+  font-size: 0.9rem;
+}
+
+label.check input {
+  width: 18px;
+  height: 18px;
+}
+
+/* =====================================================================
+   8. BARRAS DE HERRAMIENTAS Y PUBLICACIÓN
+   ===================================================================== */
+.toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.9rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.toolbar select,
+.toolbar input[type=date] {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.publish-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.8rem;
+  margin: 0.75rem 0;
+}
+
+.publish-bar form {
+  margin: 0;
+}
+
+/* =====================================================================
+   9. VISTA MI HORARIO (TARJETAS DE DÍA)
+   ===================================================================== */
+.dias-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
+}
+
+.dia-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.7rem;
+  box-shadow: var(--shadow);
+}
+
+.dia-card.descanso {
+  background: #f7f7f9;
+}
+
+.dia-h {
+  font-weight: var(--font-weight-bold);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.dia-h small {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.dia-turno {
+  font-size: 0.9rem;
+}
+
+.dia-desc {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.dia-horas {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--brand);
+  font-weight: var(--font-weight-bold);
+}
+
+/* =====================================================================
+   10. ÁREAS Y ROLES
+   ===================================================================== */
+.area-block {
+  margin-bottom: 1.25rem;
+}
+
+.area-title {
+  margin: 0.9rem 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 3px solid var(--primary);
+  color: var(--brand-dark);
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.6px;
+}
+
+.rol-row {
+  display: grid;
+  grid-template-columns: 200px 40px 1fr;
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.rol-count {
+  font-weight: var(--font-weight-bold);
+  color: var(--muted);
+  text-align: center;
+}
+
+.personas {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.personas li {
+  font-size: 0.92rem;
+}
+
+@media (max-width: 640px) {
+  .rol-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================================================================
+   11. AUTENTICACIÓN / LOGIN
+   ===================================================================== */
+.login-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow-lg);
+  border-top: 5px solid var(--brand);
+}
+
+.login-card h1 {
+  margin-top: 0;
+  color: var(--brand-dark);
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 0.25rem;
+}
+
+.login-brand img {
+  height: 90px;
+  width: auto;
+  border-radius: 12px;
+}
+
+.login-sub {
+  text-align: center;
+  color: var(--muted);
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
