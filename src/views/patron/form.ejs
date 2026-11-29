@@ -1,0 +1,82 @@
+<%- include('../partials/header') %>
+
+<section class="hero"><h1><%= titulo %></h1></section>
+
+<%- include('../partials/components/alert', { flash, error }) %>
+
+<form method="post" action="<%= esNuevo ? '/patrones' : '/patrones/' + patron.id %>" class="form-card">
+  <%- include('../partials/csrf') %>
+  <div class="field">
+    <label for="nombre">Nombre <span class="req">*</span></label>
+    <input type="text" name="nombre" id="nombre" value="<%= patron.nombre || '' %>" required>
+  </div>
+  <div class="field">
+    <label for="rutina">Rutina</label>
+    <select name="rutina" id="rutina">
+      <option value="">—</option>
+      <% RUTINAS.forEach(r => { %>
+        <option value="<%= r %>" <%= patron.rutina === r ? 'selected' : '' %>><%= r %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="descripcion">Descripción</label>
+    <textarea name="descripcion" id="descripcion" rows="2"><%= patron.descripcion || '' %></textarea>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn">Guardar</button>
+    <a class="btn ghost" href="/patrones">Volver</a>
+  </div>
+</form>
+
+<% if (!esNuevo) { %>
+  <h2>Turnos del patrón</h2>
+  <p class="muted">Agrega uno o varios bloques por día. Dos o más bloques en un día = turno partido.</p>
+
+  <form method="post" action="/patrones/<%= patron.id %>/turnos" class="form-card inline">
+    <%- include('../partials/csrf') %>
+    <div class="field">
+      <label for="dia_semana">Día</label>
+      <select name="dia_semana" id="dia_semana">
+        <% DIAS.forEach((d, i) => { %><option value="<%= i %>"><%= d %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="hora_inicio">Inicio</label>
+      <input type="time" name="hora_inicio" id="hora_inicio" required>
+    </div>
+    <div class="field">
+      <label for="hora_fin">Fin</label>
+      <input type="time" name="hora_fin" id="hora_fin" required>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn">Agregar turno</button></div>
+  </form>
+
+  <div class="area-block" style="margin-top: 1rem">
+    <% DIAS.forEach((d, i) => {
+         const tks = turnosPorDia[i] || [];
+    %>
+      <div class="rol-row">
+        <div><strong><%= d %></strong></div>
+        <div class="rol-count"><%= tks.length %></div>
+        <div>
+          <% if (tks.length === 0) { %>
+            <span class="muted"><small>Sin turnos (descanso)</small></span>
+          <% } else { %>
+            <% tks.forEach(t => { %>
+              <span class="turno-chip">
+                <%= t.hora_inicio %>–<%= t.hora_fin %>
+                <form method="post" action="/patrones/<%= patron.id %>/turnos/<%= t.id %>/eliminar" style="display:inline">
+                  <%- include('../partials/csrf') %>
+                  <button type="submit" class="link danger x" title="Eliminar turno">✕</button>
+                </form>
+              </span>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
