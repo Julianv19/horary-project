@@ -1,0 +1,198 @@
+<%- include('../partials/header') %>
+
+<section class="hero">
+  <h1>Horario semanal</h1>
+</section>
+
+<form method="get" action="/aforo/ver" class="toolbar">
+  <label>Sede:
+    <select name="sede" onchange="this.form.submit()">
+      <% sedes.forEach(s => { %>
+        <option value="<%= s.id %>" <%= s.id === sedeId ? 'selected' : '' %>><%= s.nombre %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Semana: <input type="date" name="semana" value="<%= semana %>" onchange="this.form.submit()"></label>
+  <a class="btn ghost" href="/aforo?sede=<%= sedeId %>&semana=<%= semana %>">⚙ Volver a generar</a>
+  <% if (data) { %>
+    <a class="btn ghost no-print" href="/aforo/export.csv?sede=<%= sedeId %>&semana=<%= semana %>">⬇ Exportar CSV</a>
+    <button type="button" class="btn ghost no-print" onclick="window.print()">🖨 Imprimir / PDF</button>
+  <% } %>
+</form>
+
+<%- include('../partials/components/alert', { flash }) %>
+
+<% if (!data) { %>
+  <div class="alert err">No hay horario generado para <strong><%= sede ? sede.nombre : 'esta sede' %></strong>
+    en la semana del <strong><%= semana %></strong>.</div>
+  <p><a class="btn" href="/aforo?sede=<%= sedeId %>&semana=<%= semana %>">Generar ahora</a></p>
+<% } else { %>
+
+  <p class="muted">Sede <strong><%= sede.nombre %></strong> · semana del <strong><%= semana %></strong>
+    (<%= fechas[0] %> → <%= fechas[6] %>).</p>
+
+  <div class="publish-bar no-print">
+    Estado:
+    <span class="pill <%= data.programacion.estado === 'PUBLICADA' ? 'yes' : 'no' %>"><%= data.programacion.estado %></span>
+    <form method="post" action="/aforo/publicar" style="display:inline">
+      <%- include('../partials/csrf') %>
+      <input type="hidden" name="sede_id" value="<%= sedeId %>">
+      <input type="hidden" name="semana" value="<%= semana %>">
+      <% if (data.programacion.estado === 'PUBLICADA') { %>
+        <input type="hidden" name="estado" value="BORRADOR">
+        <button class="btn ghost" type="submit">Volver a borrador</button>
+      <% } else { %>
+        <input type="hidden" name="estado" value="PUBLICADA">
+        <button class="btn" type="submit">✅ Publicar</button>
+      <% } %>
+    </form>
+    <% if (data.programacion.estado === 'PUBLICADA') { %>
+      <span class="muted"><small>Publicado: visible para los colaboradores y bloqueado para regenerar.</small></span>
+    <% } %>
+  </div>
+
+  <!-- ===== Validación de reglas y conflictos centralizada ===== -->
+  <%- include('../partials/components/validation-alert', { validacion }) %>
+
+  <!-- ===== Resumen de horas por colaborador ===== -->
+  <h2>Horas por colaborador</h2>
+  <div class="scroll-x">
+    <table>
+      <thead>
+        <tr>
+          <th>Colaborador</th>
+          <th>Rol / Área</th>
+          <th>Jornada</th>
+          <th>H/sem</th>
+          <th>Descansos</th>
+          <th>Cumple jornada</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.resumenColaboradores.forEach(c => { %>
+          <tr>
+            <td><strong><%= c.usuario.nombre %></strong></td>
+            <td><%= c.usuario.rol %> <small class="muted">· <%= c.usuario.area %></small></td>
+            <td><%= c.jornada.codigo %> (<%= c.jornada.nombre %>)</td>
+            <td><%= c.horasSemana %> h</td>
+            <td><%= c.descansos %></td>
+            <td>
+              <% if (c.cumpleJornada) { %>
+                <span class="pill yes">Sí</span>
+              <% } else { %>
+                <span class="pill no" title="Esperado: <%= c.jornada.horas_sem_min ?? 0 %>-<%= c.jornada.horas_sem_max ?? 0 %> h">No (<%= c.horasSemana %>h)</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===== Cuadrícula de cobertura vs requerida ===== -->
+  <h2>Cobertura por hora (total sede)</h2>
+  <p class="muted">
+    Convención:
+    <span class="chip gap"></span> rojo = déficit (falta personal) &nbsp;
+    <span class="chip okc"></span> verde = cubierto exacto o necesario &nbsp;
+    <span class="chip over"></span> ámbar = sobrecupo
+  </p>
+
+  <div class="scroll-x">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="sticky">Día / Hora</th>
+          <% data.horas.forEach(h => { %><th><%= h %></th><% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% fechas.forEach((f, diaIdx) => { %>
+          <tr>
+            <td class="sticky"><strong><%= data.diasSemana[diaIdx] %></strong> <small class="muted"><%= f %></small></td>
+            <% data.horas.forEach(h => {
+                 const req = (data.coberturaReq[diaIdx] && data.coberturaReq[diaIdx][h]) || 0;
+                 const real = (data.aforoReal[diaIdx] && data.aforoReal[diaIdx][h]) || 0;
+                 const diff = real - req;
+                 let cls = 'okc';
+                 if (req > 0 && real < req) cls = 'gap';
+                 else if (req > 0 && real > req) cls = 'over';
+                 else if (req === 0 && real > 0) cls = 'over';
+            %>
+              <td class="cell <%= cls %>" title="Real: <%= real %> / Requerido: <%= req %>">
+                <%= real %><small>/<%= req %></small>
+              </td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===== Horario detallado día a día ===== -->
+  <h2>Detalle de turnos por día</h2>
+
+  <% fechas.forEach((f, diaIdx) => {
+       const det = data.detallePorDia[diaIdx];
+  %>
+    <div class="area-block">
+      <h3 class="area-title"><%= data.diasSemana[diaIdx] %> <%= f %></h3>
+      <div class="scroll-x">
+        <table class="grid detalle">
+          <thead>
+            <tr>
+              <th class="sticky">Colaborador</th>
+              <% data.horas.forEach(h => { %><th><%= h %></th><% }) %>
+              <th>T.H</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% det.areas.forEach(ar => { %>
+              <tr class="area-head">
+                <td colspan="<%= data.horas.length + 2 %>" class="sticky"><strong><%= ar.area %></strong></td>
+              </tr>
+              <% ar.colaboradores.forEach(c => { %>
+                <tr>
+                  <td class="sticky">
+                    <span class="swatch" style="background: <%= c.rol_color %>"></span>
+                    <%= c.nombre %>
+                    <% if (c.esDescanso) { %><span class="pill t-per">D</span><% } %>
+                    <% if (c.ausente) { %><span class="aus" title="<%= c.ausente.motivo %>"><%= c.ausente.tipo %></span><% } %>
+                  </td>
+                  <% data.horas.forEach(h => {
+                       const trabaja = c.marcas[h];
+                  %>
+                    <td class="<%= trabaja ? 'cell okc on' : '' %>">
+                      <%= trabaja ? '1' : '' %>
+                    </td>
+                  <% }) %>
+                  <td class="num"><strong><%= c.totalHoras %></strong></td>
+                </tr>
+              <% }) %>
+              <tr class="subtotal">
+                <td class="sticky"><em>Total <%= ar.area %></em></td>
+                <% data.horas.forEach(h => { %>
+                  <td class="num"><%= ar.totalesHora[h] || '' %></td>
+                <% }) %>
+                <td class="num"><em><%= ar.totalHorasArea %></em></td>
+              </tr>
+            <% }) %>
+            <tr class="total">
+              <td class="sticky"><strong>No. Personas x hora</strong></td>
+              <% data.horas.forEach(h => { %>
+                <td class="num"><strong><%= det.totalHora[h] || 0 %></strong></td>
+              <% }) %>
+              <td class="num"><strong><%= det.totalHorasDia %></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <% if (det.descansan && det.descansan.length) { %>
+        <p class="muted descansan"><small>Descansan: <%= det.descansan.join(', ') %></small></p>
+      <% } %>
+    </div>
+  <% }) %>
+
+<% } %>
+
+<%- include('../partials/footer') %>
