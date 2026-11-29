@@ -1,0 +1,5 @@
+<%# Componente reutilizable de Tarjeta Métrica / Estadística %>
+<div class="card <%= typeof cls !== 'undefined' && cls ? 'card-estado ' + cls : '' %>">
+  <span class="card-num"><%= typeof valor !== 'undefined' ? valor : 0 %></span>
+  <span class="card-label"><%= typeof label !== 'undefined' ? label : '' %></span>
+</div>

@@ -1,0 +1,12 @@
+<%# Componente reutilizable de Encabezado Hero %>
+<section class="hero">
+  <div>
+    <h1><%= typeof titulo !== 'undefined' ? titulo : '' %></h1>
+    <% if (typeof subtitulo !== 'undefined' && subtitulo) { %>
+      <p class="muted"><%= subtitulo %></p>
+    <% } %>
+  </div>
+  <% if (typeof actionHref !== 'undefined' && actionHref && typeof actionLabel !== 'undefined') { %>
+    <a class="<%= typeof actionClass !== 'undefined' ? actionClass : 'btn' %>" href="<%= actionHref %>"><%= actionLabel %></a>
+  <% } %>
+</section>

@@ -1,0 +1,24 @@
+<%# Componente reutilizable de Validación de Reglas y Conflictos %>
+<% if (typeof validacion !== 'undefined' && validacion) {
+     const oblig = (validacion.conflictos || []).filter(c => c.severidad === 'obligatoria');
+     const sug = (validacion.conflictos || []).filter(c => c.severidad === 'sugerencia'); %>
+  <% if (oblig.length) { %>
+    <div class="alert err validacion">
+      <strong>⛔ <%= oblig.length %> conflicto(s) obligatorio(s)</strong> — no se puede publicar hasta corregirlos:
+      <ul>
+        <% oblig.forEach(cf => { %><li><strong><%= cf.colaborador %></strong> — <%= cf.turno %>: <%= cf.motivo %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+  <% if (sug.length) { %>
+    <div class="alert warn validacion">
+      <strong>⚠️ <%= sug.length %> aviso(s) de sugerencias</strong> (no bloquean la publicación):
+      <ul>
+        <% sug.forEach(cf => { %><li><strong><%= cf.colaborador %></strong> — <%= cf.turno %>: <%= cf.motivo %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+  <% if (!oblig.length && !sug.length) { %>
+    <div class="alert ok validacion">✅ Sin conflictos con restricciones, regla administrativa ni sugerencias.</div>
+  <% } %>
+<% } %>

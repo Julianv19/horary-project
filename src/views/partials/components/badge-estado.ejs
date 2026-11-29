@@ -1,0 +1,14 @@
+<%# Componente reutilizable de Badge de Estado de Colaborador %>
+<%
+  const estadoMap = {
+    DISPONIBLE:  ['est-disp', 'Disponible'],
+    DESCANSO:    ['est-desc', 'Descansando'],
+    INCAPACIDAD: ['est-inc',  'Incapacidad'],
+    VACACIONES:  ['est-vac',  'Vacaciones'],
+    INDUCCION:   ['est-ind',  'Inducción'],
+    AUSENTE:     ['est-aus',  'Ausente'],
+    INACTIVO:    ['est-off',  'Inactivo']
+  };
+  const badgeCls = estadoMap[estado] || ['est-disp', estado];
+%>
+<span class="estado-badge <%= badgeCls[0] %>"><%= badgeCls[1] %></span>

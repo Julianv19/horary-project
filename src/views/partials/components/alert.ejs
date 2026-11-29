@@ -1,0 +1,9 @@
+<%# Componente reutilizable de Alerta / Flash — Inspirado en shared/components/alertService %>
+<% if (typeof flash !== 'undefined' && flash) { %>
+  <% if (flash.ok) { %><div class="alert ok"><%= flash.ok %></div><% } %>
+  <% if (flash.err) { %><div class="alert err"><%= flash.err %></div><% } %>
+  <% if (flash.warn) { %><div class="alert warn"><%= flash.warn %></div><% } %>
+<% } %>
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert err"><%= error %></div>
+<% } %>
