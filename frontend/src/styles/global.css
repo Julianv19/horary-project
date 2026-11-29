@@ -140,6 +140,38 @@ a { color: var(--color-brand-dark); }
 .login-sub { color: var(--color-muted); margin: 0 0 var(--space-4); }
 .login-card .btn { width: 100%; }
 
+/* ---- Enlace-botón y acciones ---- */
+a.btn { text-decoration: none; }
+.link.danger { color: var(--color-danger); }
+.req { color: var(--color-brand); font-style: normal; }
+.help { color: var(--color-muted); font-size: 0.8rem; }
+
+/* ---- Tabla de datos ---- */
+.scroll-x { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; background: var(--color-surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.data-table th, .data-table td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--color-line); }
+.data-table thead th { background: var(--color-yellow-soft); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #6b4e00; font-weight: 700; }
+.data-table tbody tr:nth-child(even) td { background: #fdfbf5; }
+.data-table tbody tr:hover td { background: #fff6da; }
+.row-actions { display: flex; gap: 0.75rem; white-space: nowrap; }
+
+/* ---- Etiquetas de estado ---- */
+.estado-badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+.est-disp { background: var(--color-ok-soft); color: var(--color-ok); }
+.est-desc { background: var(--color-info-soft); color: var(--color-info); }
+.est-inc { background: var(--color-danger-soft); color: var(--color-danger); }
+.est-vac { background: var(--color-vac-soft); color: var(--color-vac); }
+.est-ind { background: #fff1d6; color: #9a6700; }
+.est-aus, .est-off { background: #f1f1f3; color: #666; }
+
+/* ---- Formularios ---- */
+.form-narrow { max-width: 560px; }
+.field textarea { padding: 0.55rem 0.65rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); font: inherit; resize: vertical; }
+.field textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px var(--color-brand-soft); }
+.check { display: flex; align-items: center; gap: 0.5rem; margin-bottom: var(--space-3); font-size: 0.9rem; }
+.check input { width: 18px; height: 18px; accent-color: var(--color-brand); }
+.form-actions { display: flex; gap: 0.75rem; margin-top: var(--space-4); }
+
 /* ---- Alertas y spinner ---- */
 .alert { padding: 0.7rem var(--space-4); border-radius: var(--radius-sm); margin: var(--space-4) 0; font-size: 0.95rem; }
 .alert--error { background: var(--color-danger-soft); color: var(--color-danger); border: 1px solid #f2b8b6; }

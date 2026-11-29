@@ -3,7 +3,10 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 
 // Los módulos se irán añadiendo aquí conforme se migren del EJS al SPA.
-const NAV_ITEMS = [{ to: '/', label: 'Tablero', end: true }];
+const NAV_ITEMS = [
+  { to: '/', label: 'Tablero', end: true },
+  { to: '/colaboradores', label: 'Colaboradores' },
+];
 
 export default function AppLayout() {
   const { user, logout } = useAuth();

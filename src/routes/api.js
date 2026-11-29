@@ -4,10 +4,16 @@
 import { Router } from 'express';
 import * as authApi from '../controllers/api/authApiController.js';
 import * as dashboardApi from '../controllers/api/dashboardApiController.js';
+import * as colaboradoresApi from '../controllers/api/colaboradoresApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
   if (!req.cuenta) return res.status(401).json({ error: 'No autenticado.' });
+  next();
+}
+function requireAdmin(req, res, next) {
+  if (!req.cuenta) return res.status(401).json({ error: 'No autenticado.' });
+  if (!req.cuenta.es_admin) return res.status(403).json({ error: 'Solo administradores.' });
   next();
 }
 
@@ -20,5 +26,13 @@ api.post('/auth/logout', authApi.logout);
 
 // --- Tablero ---
 api.get('/dashboard', requireAuth, dashboardApi.index);
+
+// --- Colaboradores (CRUD) ---  (/opciones antes de /:id)
+api.get('/colaboradores/opciones', requireAdmin, colaboradoresApi.opciones);
+api.get('/colaboradores', requireAdmin, colaboradoresApi.list);
+api.get('/colaboradores/:id', requireAdmin, colaboradoresApi.get);
+api.post('/colaboradores', requireAdmin, colaboradoresApi.create);
+api.put('/colaboradores/:id', requireAdmin, colaboradoresApi.update);
+api.delete('/colaboradores/:id', requireAdmin, colaboradoresApi.remove);
 
 export default api;
