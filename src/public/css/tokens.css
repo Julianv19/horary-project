@@ -1,0 +1,103 @@
+/* =====================================================================
+   tokens.css — Primitivas y Tokens de Diseño de Horary (Frisby)
+   Inspirado en la arquitectura de tokens de Cafeterito.
+   ===================================================================== */
+
+:root {
+  /* --- Paleta Marca Principal (Amarillo Frisby) --- */
+  --color-primary-50:  #FFFDF0;
+  --color-primary-100: #FFF9C4;
+  --color-primary-200: #FFF4D2; /* Amarillo suave para fondos y hover */
+  --color-primary-300: #FFE57F;
+  --color-primary-400: #FFD54F;
+  --color-primary-500: #FFC72C; /* Amarillo corporativo base */
+  --color-primary-600: #F5B800;
+  --color-primary-700: #E8A800; /* Amarillo oscuro para contrastes */
+  --color-primary-800: #C78F00;
+  --color-primary-900: #9E7000;
+
+  /* --- Paleta Acción y Acento (Rojo Frisby) --- */
+  --color-brand-50:  #FDF2F4;
+  --color-brand-100: #FDECEF; /* Rojo suave para badges y fondos */
+  --color-brand-200: #F8C3CA;
+  --color-brand-300: #F294A0;
+  --color-brand-400: #EC5B6F;
+  --color-brand-500: #E4002B; /* Rojo corporativo base */
+  --color-brand-600: #CC0026;
+  --color-brand-700: #B80022; /* Rojo oscuro para hover y acentos */
+  --color-brand-800: #99001D;
+  --color-brand-900: #7A0017;
+
+  /* --- Escala Neutral y Grises --- */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-bg-warm: #fffdf7;
+  --color-ink: #2a2118;
+  --color-muted: #7a7169;
+  --color-line: #efe7d6;
+  --color-line-dark: #d8ceb8;
+
+  --color-gray-50:  #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+
+  /* --- Estados Semánticos --- */
+  --color-success-bg:     #e7f6ec;
+  --color-success-border: #b7e2c4;
+  --color-success-text:   #1e7a3d;
+
+  --color-warning-bg:     #fff6e6;
+  --color-warning-border: #f2d79b;
+  --color-warning-text:   #9a6700;
+
+  --color-danger-bg:      #fdecec;
+  --color-danger-border:  #f2b8b6;
+  --color-danger-text:    #b4231f;
+
+  --color-info-bg:        #e8effd;
+  --color-info-border:    #bcd1f8;
+  --color-info-text:      #1e4fb4;
+
+  --color-purple-bg:      #efe7fb;
+  --color-purple-text:    #6b3fb0;
+
+  /* --- Tipografía --- */
+  --font-family-base: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size-xs:   0.72rem;
+  --font-size-sm:   0.85rem;
+  --font-size-base: 1rem;
+  --font-size-lg:   1.15rem;
+  --font-size-xl:   1.4rem;
+  --font-size-2xl:  1.7rem;
+  --font-size-3xl:  2rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium:  500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:    700;
+  --font-weight-extrabold: 800;
+
+  /* --- Radios de borde --- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  /* --- Sombras --- */
+  --shadow-sm: 0 1px 2px rgba(40, 20, 10, 0.05);
+  --shadow-base: 0 1px 3px rgba(40, 20, 10, 0.08);
+  --shadow-md: 0 4px 12px rgba(40, 20, 10, 0.08);
+  --shadow-lg: 0 10px 30px rgba(40, 20, 10, 0.10);
+
+  /* --- Transiciones --- */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+}
