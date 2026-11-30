@@ -2,78 +2,154 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 
-// Módulos de administración (solo visibles para el admin).
-const ADMIN_ITEMS = [
-  { to: '/', label: 'Tablero', end: true },
-  { to: '/colaboradores', label: 'Colaboradores' },
-  { to: '/aforo', label: 'Aforo' },
-  { to: '/cobertura', label: 'Cobertura' },
-  { to: '/sugerencias', label: 'Sugerencias' },
-  { to: '/descansos', label: 'Descansos' },
-  { to: '/incapacidades', label: 'Incapacidades' },
-  { to: '/contingencias', label: 'Contingencias' },
-  { to: '/patrones', label: 'Patrones' },
-  { to: '/dominicales', label: 'Dominicales' },
-  { to: '/inducciones', label: 'Inducciones' },
-  { to: '/demanda', label: 'Demanda' },
-  { to: '/sedes', label: 'Sedes' },
-  { to: '/areas', label: 'Áreas' },
-  { to: '/roles', label: 'Roles' },
-  { to: '/jornadas', label: 'Jornadas' },
+// Navegación agrupada en sub-selectores colapsables (estilo Material 3).
+const NAV_ADMIN = [
+  {
+    label: 'Principal',
+    items: [
+      { to: '/', label: 'Tablero', icon: 'dashboard', end: true },
+      { to: '/mi-horario', label: 'Mi horario', icon: 'calendar_month' },
+    ],
+  },
+  {
+    label: 'Programación',
+    items: [
+      { to: '/aforo', label: 'Aforo', icon: 'event_available' },
+      { to: '/cobertura', label: 'Cobertura', icon: 'grid_on' },
+      { to: '/demanda', label: 'Demanda', icon: 'trending_up' },
+      { to: '/patrones', label: 'Patrones', icon: 'calendar_view_week' },
+      { to: '/dominicales', label: 'Dominicales', icon: 'weekend' },
+    ],
+  },
+  {
+    label: 'Personal',
+    items: [
+      { to: '/colaboradores', label: 'Colaboradores', icon: 'group' },
+      { to: '/inducciones', label: 'Inducciones', icon: 'school' },
+      { to: '/descansos', label: 'Descansos', icon: 'hotel' },
+      { to: '/incapacidades', label: 'Incapacidades', icon: 'healing' },
+      { to: '/sugerencias', label: 'Sugerencias', icon: 'lightbulb' },
+      { to: '/contingencias', label: 'Contingencias', icon: 'emergency' },
+    ],
+  },
+  {
+    label: 'Catálogos',
+    items: [
+      { to: '/sedes', label: 'Sedes', icon: 'store' },
+      { to: '/areas', label: 'Áreas', icon: 'category' },
+      { to: '/roles', label: 'Roles', icon: 'badge' },
+      { to: '/jornadas', label: 'Jornadas', icon: 'schedule' },
+    ],
+  },
 ];
-const MI_HORARIO = { to: '/mi-horario', label: 'Mi horario' };
+
+const NAV_COLABORADOR = [
+  {
+    label: 'Principal',
+    items: [{ to: '/mi-horario', label: 'Mi horario', icon: 'calendar_month' }],
+  },
+];
+
+function Icon({ name }) {
+  return <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
+}
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const groups = user?.esAdmin ? NAV_ADMIN : NAV_COLABORADOR;
+  const [collapsed, setCollapsed] = useState({});
 
-  const navItems = user?.esAdmin ? [...ADMIN_ITEMS, MI_HORARIO] : [MI_HORARIO];
+  const closeDrawer = () => setDrawerOpen(false);
+  const toggleGroup = (label) => setCollapsed((c) => ({ ...c, [label]: !c[label] }));
 
   return (
-    <div className="layout">
-      <header className="topbar">
-        <NavLink className="brand" to="/">
-          <img src="/frisby-logo.jpg" alt="FRISBY" />
-          <span>Horarios</span>
-        </NavLink>
-
-        <button className="hamburger" aria-label="Abrir menú" onClick={() => setMenuOpen((v) => !v)}>
-          ☰
+    <div className={`app-shell ${drawerOpen ? 'drawer-open' : ''}`}>
+      {/* Barra superior (visible en móvil) */}
+      <header className="app-topbar">
+        <button className="icon-btn" aria-label="Abrir menú" onClick={() => setDrawerOpen(true)}>
+          <span className="material-symbols-outlined">menu</span>
         </button>
-
-        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`}>
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={closeMenu}
-              className={({ isActive }) => (isActive ? 'active' : '')}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        {menuOpen && <div className="nav-backdrop" onClick={closeMenu} />}
-
-        <div className="userbox">
-          {user && (
-            <>
-              <span className="who">
-                {user.nombre}
-                {user.esAdmin ? ' (admin)' : ''}
-              </span>
-              <button className="link" onClick={logout}>
-                Salir
-              </button>
-            </>
-          )}
-        </div>
+        <span className="app-topbar__title">FRISBY · Horarios</span>
+        {user && (
+          <button className="icon-btn" aria-label="Salir" onClick={logout}>
+            <span className="material-symbols-outlined">logout</span>
+          </button>
+        )}
       </header>
 
-      <main className="container">
-        <Outlet />
+      {/* Scrim del drawer modal en móvil */}
+      <div className="scrim" onClick={closeDrawer} />
+
+      {/* Navigation drawer */}
+      <aside className="nav-drawer" aria-label="Navegación principal">
+        <div className="nav-drawer__header">
+          <NavLink className="brand" to="/" onClick={closeDrawer}>
+            <img src="/frisby-logo.jpg" alt="FRISBY" />
+            <span>Horarios</span>
+          </NavLink>
+          <button className="icon-btn nav-drawer__close" aria-label="Cerrar menú" onClick={closeDrawer}>
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <nav className="nav-drawer__nav">
+          {groups.map((group) => {
+            const isCollapsed = !!collapsed[group.label];
+            return (
+              <div className="nav-group" key={group.label}>
+                <button
+                  className="nav-group__header"
+                  onClick={() => toggleGroup(group.label)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <span>{group.label}</span>
+                  <span className="material-symbols-outlined nav-group__chevron">
+                    {isCollapsed ? 'expand_more' : 'expand_less'}
+                  </span>
+                </button>
+                {!isCollapsed && (
+                  <ul className="nav-group__items">
+                    {group.items.map((item) => (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          end={item.end}
+                          onClick={closeDrawer}
+                          className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                        >
+                          <Icon name={item.icon} />
+                          <span className="nav-item__label">{item.label}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+
+        {user && (
+          <div className="nav-drawer__footer">
+            <div className="nav-user">
+              <span className="material-symbols-outlined">account_circle</span>
+              <span className="nav-user__name">
+                {user.nombre}
+                {user.esAdmin ? ' · admin' : ''}
+              </span>
+            </div>
+            <button className="nav-logout" onClick={logout}>
+              <span className="material-symbols-outlined">logout</span> Salir
+            </button>
+          </div>
+        )}
+      </aside>
+
+      <main className="app-main">
+        <div className="container">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
