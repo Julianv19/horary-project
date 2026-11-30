@@ -15,6 +15,7 @@ import * as contingenciasApi from '../controllers/api/contingenciasApiController
 import * as restriccionesApi from '../controllers/api/restriccionesApiController.js';
 import * as patronesApi from '../controllers/api/patronesApiController.js';
 import * as miHorarioApi from '../controllers/api/miHorarioApiController.js';
+import * as dominicalesApi from '../controllers/api/dominicalesApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -106,6 +107,9 @@ api.put('/patrones/:id', requireAdmin, patronesApi.update);
 api.delete('/patrones/:id', requireAdmin, patronesApi.remove);
 api.post('/patrones/:id/turnos', requireAdmin, patronesApi.addTurno);
 api.delete('/patrones/:id/turnos/:tid', requireAdmin, patronesApi.removeTurno);
+
+// --- Descansos dominicales (reporte mensual) ---
+api.get('/dominicales', requireAdmin, dominicalesApi.index);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);

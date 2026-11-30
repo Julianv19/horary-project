@@ -13,6 +13,7 @@ const ADMIN_ITEMS = [
   { to: '/incapacidades', label: 'Incapacidades' },
   { to: '/contingencias', label: 'Contingencias' },
   { to: '/patrones', label: 'Patrones' },
+  { to: '/dominicales', label: 'Dominicales' },
   { to: '/inducciones', label: 'Inducciones' },
   { to: '/demanda', label: 'Demanda' },
   { to: '/sedes', label: 'Sedes' },

@@ -19,6 +19,7 @@ import RestriccionesPage from '../features/restricciones/RestriccionesPage.jsx';
 import PatronesPage from '../features/patrones/PatronesPage.jsx';
 import PatronEditPage from '../features/patrones/PatronEditPage.jsx';
 import MiHorarioPage from '../features/mi-horario/MiHorarioPage.jsx';
+import DominicalesPage from '../features/dominicales/DominicalesPage.jsx';
 import CrudList from '../shared/components/CrudList.jsx';
 import CrudForm from '../shared/components/CrudForm.jsx';
 import { CATALOGOS } from '../features/catalogos/catalogosConfig.jsx';
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/contingencias/:id" element={<ContingenciaDetallePage />} />
         <Route path="/patrones" element={<PatronesPage />} />
         <Route path="/patrones/:id/editar" element={<PatronEditPage />} />
+        <Route path="/dominicales" element={<DominicalesPage />} />
 
         {CATALOGOS.flatMap((cfg) => [
           <Route key={cfg.base} path={cfg.base} element={<CrudList config={cfg} />} />,
