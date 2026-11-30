@@ -7,6 +7,7 @@ import { patronesApi } from './patronesApi.js';
 import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const VACIO = { nombre: '', rutina: '', descripcion: '' };
 
@@ -17,6 +18,7 @@ export default function PatronesPage() {
   const [form, setForm] = useState(VACIO);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const cargarLista = () => patronesApi.list().then(setPatrones);
 
@@ -44,8 +46,10 @@ export default function PatronesPage() {
     }
   };
 
-  const eliminar = async (id) => {
-    if (!window.confirm('¿Eliminar este patrón? Se desvincularán los colaboradores que lo usen.')) return;
+  const eliminar = (id) => setPendingDelete(id);
+  const confirmDelete = async () => {
+    const id = pendingDelete;
+    setPendingDelete(null);
     await patronesApi.remove(id);
     await cargarLista();
   };
@@ -133,6 +137,13 @@ export default function PatronesPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar este patrón? Se desvincularán los colaboradores que lo usen."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

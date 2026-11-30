@@ -5,6 +5,7 @@ import DataTable from '../../shared/components/DataTable.jsx';
 import { EstadoBadge } from '../../shared/components/Badge.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Alert from '../../shared/components/Alert.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const COLUMNS = [
   { key: 'nombre', label: 'Nombre' },
@@ -18,14 +19,16 @@ const COLUMNS = [
 export default function ColaboradoresPage() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const load = () => colaboradoresApi.list().then(setRows).catch((e) => setError(e.message));
   useEffect(() => {
     load();
   }, []);
 
-  const onDelete = async (id) => {
-    if (!window.confirm('¿Eliminar este colaborador?')) return;
+  const confirmDelete = async () => {
+    const id = pendingDelete;
+    setPendingDelete(null);
     try {
       await colaboradoresApi.remove(id);
       load();
@@ -59,13 +62,20 @@ export default function ColaboradoresPage() {
               <Link className="link" to={`/colaboradores/${r.id}/restricciones`}>
                 Restricciones
               </Link>
-              <button className="link danger" onClick={() => onDelete(r.id)}>
+              <button className="link danger" onClick={() => setPendingDelete(r.id)}>
                 Eliminar
               </button>
             </>
           )}
         />
       )}
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar este colaborador? Esta acción no se puede deshacer."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 }

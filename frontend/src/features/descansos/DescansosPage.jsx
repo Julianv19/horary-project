@@ -7,6 +7,7 @@ import { descansosApi } from './descansosApi.js';
 import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const VACIO = { usuario_id: '', fecha: '', motivo: '' };
 
@@ -20,6 +21,7 @@ export default function DescansosPage() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const cargarLista = () => descansosApi.list().then(setSolicitudes);
 
@@ -61,8 +63,10 @@ export default function DescansosPage() {
     }
   };
 
-  const eliminar = async (id) => {
-    if (!window.confirm('¿Eliminar esta solicitud?')) return;
+  const eliminar = (id) => setPendingDelete(id);
+  const confirmDelete = async () => {
+    const id = pendingDelete;
+    setPendingDelete(null);
     await descansosApi.remove(id);
     await cargarLista();
   };
@@ -167,6 +171,13 @@ export default function DescansosPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar esta solicitud? Esta acción no se puede deshacer."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

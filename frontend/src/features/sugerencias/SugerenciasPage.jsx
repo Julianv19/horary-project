@@ -7,6 +7,7 @@ import { sugerenciasApi } from './sugerenciasApi.js';
 import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const VACIO = { usuario_id: '', tipo: '', turno: '', otro_usuario_id: '', texto: '' };
 
@@ -17,6 +18,7 @@ export default function SugerenciasPage() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const cargarLista = () => sugerenciasApi.list().then(setSugerencias);
 
@@ -64,8 +66,10 @@ export default function SugerenciasPage() {
     await cargarLista();
   };
 
-  const eliminar = async (id) => {
-    if (!window.confirm('¿Eliminar esta sugerencia?')) return;
+  const eliminar = (id) => setPendingDelete(id);
+  const confirmDelete = async () => {
+    const id = pendingDelete;
+    setPendingDelete(null);
     await sugerenciasApi.remove(id);
     await cargarLista();
   };
@@ -201,6 +205,13 @@ export default function SugerenciasPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar esta sugerencia? Esta acción no se puede deshacer."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

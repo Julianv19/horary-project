@@ -8,6 +8,7 @@ import { incapacidadesApi } from './incapacidadesApi.js';
 import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const VACIO = { usuario_id: '', tipo: '', fecha_inicio: '', fecha_fin: '', motivo: '' };
 
@@ -28,6 +29,7 @@ export default function IncapacidadesPage() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const cargarLista = () => incapacidadesApi.list().then(setAusencias);
 
@@ -61,8 +63,10 @@ export default function IncapacidadesPage() {
     }
   };
 
-  const eliminar = async (id) => {
-    if (!window.confirm('¿Eliminar esta ausencia?')) return;
+  const eliminar = (id) => setPendingDelete(id);
+  const confirmDelete = async () => {
+    const id = pendingDelete;
+    setPendingDelete(null);
     await incapacidadesApi.remove(id);
     await cargarLista();
   };
@@ -219,6 +223,13 @@ export default function IncapacidadesPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar esta ausencia? Esta acción no se puede deshacer."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

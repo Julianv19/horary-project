@@ -9,6 +9,7 @@ import { restriccionesApi } from './restriccionesApi.js';
 import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
+import ConfirmDialog from '../../shared/components/ConfirmDialog.jsx';
 
 const VACIO = {
   tipo: '', fecha_inicio: '', fecha_fin: '', dias_semana: [], hora_inicio: '', hora_fin: '', obs: '',
@@ -22,6 +23,7 @@ export default function RestriccionesPage() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const cargar = () => restriccionesApi.list(id).then(setData);
 
@@ -74,8 +76,10 @@ export default function RestriccionesPage() {
     await restriccionesApi.estado(id, rid, nuevo);
     await cargar();
   };
-  const eliminar = async (rid) => {
-    if (!window.confirm('¿Eliminar esta restricción?')) return;
+  const eliminar = (rid) => setPendingDelete(rid);
+  const confirmDelete = async () => {
+    const rid = pendingDelete;
+    setPendingDelete(null);
     await restriccionesApi.remove(id, rid);
     await cargar();
   };
@@ -238,6 +242,13 @@ export default function RestriccionesPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete != null}
+        message="¿Eliminar esta restricción? Esta acción no se puede deshacer."
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }
