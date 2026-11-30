@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 
-// Los módulos se irán añadiendo aquí conforme se migren del EJS al SPA.
-const NAV_ITEMS = [
+// Módulos de administración (solo visibles para el admin).
+const ADMIN_ITEMS = [
   { to: '/', label: 'Tablero', end: true },
   { to: '/colaboradores', label: 'Colaboradores' },
   { to: '/aforo', label: 'Aforo' },
@@ -20,11 +20,14 @@ const NAV_ITEMS = [
   { to: '/roles', label: 'Roles' },
   { to: '/jornadas', label: 'Jornadas' },
 ];
+const MI_HORARIO = { to: '/mi-horario', label: 'Mi horario' };
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+
+  const navItems = user?.esAdmin ? [...ADMIN_ITEMS, MI_HORARIO] : [MI_HORARIO];
 
   return (
     <div className="layout">
@@ -39,7 +42,7 @@ export default function AppLayout() {
         </button>
 
         <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`}>
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

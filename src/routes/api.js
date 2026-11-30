@@ -14,6 +14,7 @@ import * as coberturaApi from '../controllers/api/coberturaApiController.js';
 import * as contingenciasApi from '../controllers/api/contingenciasApiController.js';
 import * as restriccionesApi from '../controllers/api/restriccionesApiController.js';
 import * as patronesApi from '../controllers/api/patronesApiController.js';
+import * as miHorarioApi from '../controllers/api/miHorarioApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -35,6 +36,9 @@ api.post('/auth/logout', authApi.logout);
 
 // --- Tablero ---
 api.get('/dashboard', requireAuth, dashboardApi.index);
+
+// --- Mi horario (vista del colaborador, cualquier cuenta autenticada) ---
+api.get('/mi-horario', requireAuth, miHorarioApi.index);
 
 // --- Colaboradores (CRUD) ---  (/opciones antes de /:id)
 api.get('/colaboradores/opciones', requireAdmin, colaboradoresApi.opciones);

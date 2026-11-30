@@ -1,5 +1,6 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
+import { useAuth } from '../shared/hooks/useAuth.jsx';
 import ProtectedRoute from '../shared/components/ProtectedRoute.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import DashboardPage from '../features/dashboard/DashboardPage.jsx';
@@ -17,9 +18,16 @@ import HistorialPage from '../features/contingencias/HistorialPage.jsx';
 import RestriccionesPage from '../features/restricciones/RestriccionesPage.jsx';
 import PatronesPage from '../features/patrones/PatronesPage.jsx';
 import PatronEditPage from '../features/patrones/PatronEditPage.jsx';
+import MiHorarioPage from '../features/mi-horario/MiHorarioPage.jsx';
 import CrudList from '../shared/components/CrudList.jsx';
 import CrudForm from '../shared/components/CrudForm.jsx';
 import { CATALOGOS } from '../features/catalogos/catalogosConfig.jsx';
+
+// El tablero es solo para administradores; el colaborador va a su horario.
+function Home() {
+  const { user } = useAuth();
+  return user?.esAdmin ? <DashboardPage /> : <Navigate to="/mi-horario" replace />;
+}
 
 export default function App() {
   return (
@@ -32,7 +40,8 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<DashboardPage />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/mi-horario" element={<MiHorarioPage />} />
         <Route path="/colaboradores" element={<ColaboradoresPage />} />
         <Route path="/colaboradores/nuevo" element={<ColaboradorForm />} />
         <Route path="/colaboradores/:id/editar" element={<ColaboradorForm />} />

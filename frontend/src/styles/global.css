@@ -278,3 +278,12 @@ a.btn { text-decoration: none; }
 .patron-turnos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .patron-turnos li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: var(--color-bg); border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.85rem; }
 .link.danger { color: #c01933; }
+
+/* ---- Mi horario (vista del colaborador) ---- */
+.mihorario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.mihorario-dia { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-3); background: var(--color-surface); }
+.mihorario-dia.is-descanso { background: var(--color-bg); }
+.mihorario-dia h4 { margin: 0 0 0.5rem; }
+.mihorario-turnos { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.mihorario-turnos li { background: var(--color-primary); color: #3a2c00; border-radius: 6px; padding: 0.2rem 0.5rem; font-weight: 600; font-size: 0.9rem; text-align: center; }
+.mihorario-horas { font-size: 0.82rem; color: var(--color-muted); text-align: right; }
