@@ -7,6 +7,7 @@ import * as dashboardApi from '../controllers/api/dashboardApiController.js';
 import * as colaboradoresApi from '../controllers/api/colaboradoresApiController.js';
 import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/catalogosApiController.js';
 import * as aforoApi from '../controllers/api/aforoApiController.js';
+import * as sugerenciasApi from '../controllers/api/sugerenciasApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -43,6 +44,13 @@ api.get('/aforo/export.csv', requireAdmin, aforoApi.exportCsv);
 api.get('/aforo', requireAdmin, aforoApi.index);
 api.post('/aforo/generar', requireAdmin, aforoApi.generar);
 api.post('/aforo/publicar', requireAdmin, aforoApi.publicar);
+
+// --- Sugerencias y solicitudes previas ---  (/opciones antes de /:id)
+api.get('/sugerencias/opciones', requireAdmin, sugerenciasApi.opciones);
+api.get('/sugerencias', requireAdmin, sugerenciasApi.list);
+api.post('/sugerencias', requireAdmin, sugerenciasApi.create);
+api.post('/sugerencias/:id/toggle', requireAdmin, sugerenciasApi.toggle);
+api.delete('/sugerencias/:id', requireAdmin, sugerenciasApi.remove);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
