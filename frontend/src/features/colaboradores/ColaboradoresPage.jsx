@@ -56,6 +56,9 @@ export default function ColaboradoresPage() {
               <Link className="link" to={`/colaboradores/${r.id}/editar`}>
                 Editar
               </Link>
+              <Link className="link" to={`/colaboradores/${r.id}/restricciones`}>
+                Restricciones
+              </Link>
               <button className="link danger" onClick={() => onDelete(r.id)}>
                 Eliminar
               </button>

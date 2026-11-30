@@ -12,6 +12,7 @@ import * as descansosApi from '../controllers/api/descansosApiController.js';
 import * as incapacidadesApi from '../controllers/api/incapacidadesApiController.js';
 import * as coberturaApi from '../controllers/api/coberturaApiController.js';
 import * as contingenciasApi from '../controllers/api/contingenciasApiController.js';
+import * as restriccionesApi from '../controllers/api/restriccionesApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -41,6 +42,13 @@ api.get('/colaboradores/:id', requireAdmin, colaboradoresApi.get);
 api.post('/colaboradores', requireAdmin, colaboradoresApi.create);
 api.put('/colaboradores/:id', requireAdmin, colaboradoresApi.update);
 api.delete('/colaboradores/:id', requireAdmin, colaboradoresApi.remove);
+
+// --- Restricciones por colaborador (sub-recurso) ---
+api.get('/colaboradores/:id/restricciones', requireAdmin, restriccionesApi.list);
+api.post('/colaboradores/:id/restricciones', requireAdmin, restriccionesApi.create);
+api.delete('/colaboradores/:id/restricciones/:rid', requireAdmin, restriccionesApi.remove);
+api.post('/colaboradores/:id/restricciones/:rid/toggle', requireAdmin, restriccionesApi.toggle);
+api.post('/colaboradores/:id/restricciones/:rid/estado', requireAdmin, restriccionesApi.estado);
 
 // --- Aforo (horario semanal) ---  (rutas específicas antes de la genérica /aforo)
 api.get('/aforo/reporte', requireAdmin, aforoApi.reporte);
