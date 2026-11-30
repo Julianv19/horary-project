@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/aforo', label: 'Aforo' },
   { to: '/sugerencias', label: 'Sugerencias' },
   { to: '/descansos', label: 'Descansos' },
+  { to: '/incapacidades', label: 'Incapacidades' },
   { to: '/inducciones', label: 'Inducciones' },
   { to: '/demanda', label: 'Demanda' },
   { to: '/sedes', label: 'Sedes' },

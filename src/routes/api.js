@@ -9,6 +9,7 @@ import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/cat
 import * as aforoApi from '../controllers/api/aforoApiController.js';
 import * as sugerenciasApi from '../controllers/api/sugerenciasApiController.js';
 import * as descansosApi from '../controllers/api/descansosApiController.js';
+import * as incapacidadesApi from '../controllers/api/incapacidadesApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -59,6 +60,13 @@ api.get('/descansos', requireAdmin, descansosApi.list);
 api.post('/descansos', requireAdmin, descansosApi.create);
 api.post('/descansos/:id/estado', requireAdmin, descansosApi.estado);
 api.delete('/descansos/:id', requireAdmin, descansosApi.remove);
+
+// --- Incapacidades y ausencias ---  (/opciones y /aplicar antes de /:id)
+api.get('/incapacidades/opciones', requireAdmin, incapacidadesApi.opciones);
+api.get('/incapacidades', requireAdmin, incapacidadesApi.list);
+api.post('/incapacidades/aplicar', requireAdmin, incapacidadesApi.aplicar);
+api.post('/incapacidades', requireAdmin, incapacidadesApi.create);
+api.delete('/incapacidades/:id', requireAdmin, incapacidadesApi.remove);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
