@@ -6,6 +6,8 @@ const ESTADOS = {
   INDUCCION: ['ind', 'Inducción'],
   AUSENTE: ['aus', 'Ausente'],
   INACTIVO: ['off', 'Inactivo'],
+  BORRADOR: ['desc', 'Borrador'],
+  PUBLICADA: ['disp', 'Publicada'],
 };
 
 export function EstadoBadge({ estado }) {

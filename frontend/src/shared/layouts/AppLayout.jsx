@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth.jsx';
 const NAV_ITEMS = [
   { to: '/', label: 'Tablero', end: true },
   { to: '/colaboradores', label: 'Colaboradores' },
+  { to: '/aforo', label: 'Aforo' },
   { to: '/inducciones', label: 'Inducciones' },
   { to: '/demanda', label: 'Demanda' },
   { to: '/sedes', label: 'Sedes' },

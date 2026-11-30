@@ -203,3 +203,53 @@ a.btn { text-decoration: none; }
   .userbox .who { display: none; }
   .rol-row { grid-template-columns: 1fr; }
 }
+
+/* =====================================================================
+   Aforo — barra de herramientas, publicación, validación y cuadrículas
+   ===================================================================== */
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.toolbar__spacer { flex: 1 1 auto; }
+
+.field--check { flex-direction: row; align-items: center; gap: 0.5rem; }
+.field--check input { width: auto; }
+
+.publish-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
+.publish-bar__actions { display: flex; align-items: center; gap: var(--space-3); }
+
+.muted { color: var(--color-muted); font-size: 0.9rem; }
+
+/* ---- Panel de validación ---- */
+.valpanel-wrap { display: flex; flex-direction: column; gap: var(--space-3); }
+.valpanel { border-radius: var(--radius); padding: var(--space-3) var(--space-4); border: 1px solid transparent; }
+.valpanel--error { background: #fdecef; border-color: #f4b8c2; }
+.valpanel--warn { background: #fff7e6; border-color: #f3d58a; }
+.valpanel__title { margin: 0 0 0.5rem; font-size: 1rem; }
+.valpanel__list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.valpanel__turno { color: var(--color-muted); }
+.valpanel__motivo { font-size: 0.88rem; color: var(--color-ink); opacity: 0.85; }
+
+/* ---- Cuadrículas (cobertura y detalle) ---- */
+.grid-block { margin-bottom: var(--space-4); }
+.grid-block h4 { margin: 0 0 0.4rem; }
+.grid-scroll { overflow-x: auto; }
+.grid { border-collapse: collapse; font-size: 0.82rem; min-width: 100%; }
+.grid th, .grid td { border: 1px solid var(--color-border); padding: 0.28rem 0.45rem; text-align: center; white-space: nowrap; }
+.grid thead th { background: var(--color-bg); font-weight: 600; }
+.grid__rowhead { text-align: left; background: var(--color-bg); font-weight: 600; position: sticky; left: 0; z-index: 1; }
+.grid__rowhead--colab { font-weight: 500; }
+.grid .cell--ok { background: #e6f6ec; }
+.grid .cell--under { background: #fdecef; color: #c01933; font-weight: 600; }
+.grid .cell--over { background: #fff4df; }
+.grid .cell--on { background: var(--color-primary); color: #3a2c00; font-weight: 700; }
+.grid__areahead td, .grid__areahead th { background: #f0f0f3; font-weight: 600; }
+.grid__total td, .grid__total th { background: var(--color-bg); font-weight: 700; border-top: 2px solid var(--color-border); }
+.descansan { margin-top: 0.6rem; }
+
+/* ---- Pestañas de día ---- */
+.day-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: var(--space-3); }
+.day-tab {
+  border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink);
+  border-radius: var(--radius); padding: 0.4rem 0.8rem; cursor: pointer; font: inherit;
+}
+.day-tab.is-active { background: var(--color-primary); border-color: var(--color-primary); font-weight: 600; }
+.day-title { margin: 0 0 var(--space-3); }

@@ -5,6 +5,8 @@ import LoginPage from '../features/auth/LoginPage.jsx';
 import DashboardPage from '../features/dashboard/DashboardPage.jsx';
 import ColaboradoresPage from '../features/colaboradores/ColaboradoresPage.jsx';
 import ColaboradorForm from '../features/colaboradores/ColaboradorForm.jsx';
+import AforoIndexPage from '../features/aforo/AforoIndexPage.jsx';
+import AforoSemanaPage from '../features/aforo/AforoSemanaPage.jsx';
 import CrudList from '../shared/components/CrudList.jsx';
 import CrudForm from '../shared/components/CrudForm.jsx';
 import { CATALOGOS } from '../features/catalogos/catalogosConfig.jsx';
@@ -24,6 +26,9 @@ export default function App() {
         <Route path="/colaboradores" element={<ColaboradoresPage />} />
         <Route path="/colaboradores/nuevo" element={<ColaboradorForm />} />
         <Route path="/colaboradores/:id/editar" element={<ColaboradorForm />} />
+
+        <Route path="/aforo" element={<AforoIndexPage />} />
+        <Route path="/aforo/ver" element={<AforoSemanaPage />} />
 
         {CATALOGOS.flatMap((cfg) => [
           <Route key={cfg.base} path={cfg.base} element={<CrudList config={cfg} />} />,

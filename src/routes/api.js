@@ -6,6 +6,7 @@ import * as authApi from '../controllers/api/authApiController.js';
 import * as dashboardApi from '../controllers/api/dashboardApiController.js';
 import * as colaboradoresApi from '../controllers/api/colaboradoresApiController.js';
 import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/catalogosApiController.js';
+import * as aforoApi from '../controllers/api/aforoApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -35,6 +36,13 @@ api.get('/colaboradores/:id', requireAdmin, colaboradoresApi.get);
 api.post('/colaboradores', requireAdmin, colaboradoresApi.create);
 api.put('/colaboradores/:id', requireAdmin, colaboradoresApi.update);
 api.delete('/colaboradores/:id', requireAdmin, colaboradoresApi.remove);
+
+// --- Aforo (horario semanal) ---  (rutas específicas antes de la genérica /aforo)
+api.get('/aforo/reporte', requireAdmin, aforoApi.reporte);
+api.get('/aforo/export.csv', requireAdmin, aforoApi.exportCsv);
+api.get('/aforo', requireAdmin, aforoApi.index);
+api.post('/aforo/generar', requireAdmin, aforoApi.generar);
+api.post('/aforo/publicar', requireAdmin, aforoApi.publicar);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
