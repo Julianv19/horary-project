@@ -162,6 +162,8 @@ a.btn { text-decoration: none; }
 .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 600; }
 .pill.yes { background: var(--color-ok-soft); color: var(--color-ok); }
 .pill.no { background: #f1f1f3; color: #6b7280; }
+.pill.pend { background: #fff7e6; color: #a86b00; }
+.pill.rech { background: #fdecef; color: #c01933; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; border: 1px solid var(--color-line); }
 .field input[type='color'] { width: 60px; height: 36px; padding: 2px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
 

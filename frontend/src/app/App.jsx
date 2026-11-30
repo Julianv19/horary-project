@@ -8,6 +8,7 @@ import ColaboradorForm from '../features/colaboradores/ColaboradorForm.jsx';
 import AforoIndexPage from '../features/aforo/AforoIndexPage.jsx';
 import AforoSemanaPage from '../features/aforo/AforoSemanaPage.jsx';
 import SugerenciasPage from '../features/sugerencias/SugerenciasPage.jsx';
+import DescansosPage from '../features/descansos/DescansosPage.jsx';
 import CrudList from '../shared/components/CrudList.jsx';
 import CrudForm from '../shared/components/CrudForm.jsx';
 import { CATALOGOS } from '../features/catalogos/catalogosConfig.jsx';
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/aforo" element={<AforoIndexPage />} />
         <Route path="/aforo/ver" element={<AforoSemanaPage />} />
         <Route path="/sugerencias" element={<SugerenciasPage />} />
+        <Route path="/descansos" element={<DescansosPage />} />
 
         {CATALOGOS.flatMap((cfg) => [
           <Route key={cfg.base} path={cfg.base} element={<CrudList config={cfg} />} />,

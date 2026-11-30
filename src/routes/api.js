@@ -8,6 +8,7 @@ import * as colaboradoresApi from '../controllers/api/colaboradoresApiController
 import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/catalogosApiController.js';
 import * as aforoApi from '../controllers/api/aforoApiController.js';
 import * as sugerenciasApi from '../controllers/api/sugerenciasApiController.js';
+import * as descansosApi from '../controllers/api/descansosApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -51,6 +52,13 @@ api.get('/sugerencias', requireAdmin, sugerenciasApi.list);
 api.post('/sugerencias', requireAdmin, sugerenciasApi.create);
 api.post('/sugerencias/:id/toggle', requireAdmin, sugerenciasApi.toggle);
 api.delete('/sugerencias/:id', requireAdmin, sugerenciasApi.remove);
+
+// --- Solicitudes de descanso ---  (/opciones antes de /:id)
+api.get('/descansos/opciones', requireAdmin, descansosApi.opciones);
+api.get('/descansos', requireAdmin, descansosApi.list);
+api.post('/descansos', requireAdmin, descansosApi.create);
+api.post('/descansos/:id/estado', requireAdmin, descansosApi.estado);
+api.delete('/descansos/:id', requireAdmin, descansosApi.remove);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);

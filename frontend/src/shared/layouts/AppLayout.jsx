@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: '/colaboradores', label: 'Colaboradores' },
   { to: '/aforo', label: 'Aforo' },
   { to: '/sugerencias', label: 'Sugerencias' },
+  { to: '/descansos', label: 'Descansos' },
   { to: '/inducciones', label: 'Inducciones' },
   { to: '/demanda', label: 'Demanda' },
   { to: '/sedes', label: 'Sedes' },
