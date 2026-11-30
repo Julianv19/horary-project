@@ -5,41 +5,41 @@ import Patron, { RUTINAS } from '../models/patron.js';
 import { DIAS } from '../lib/fechas.js';
 
 export const patronService = {
-  listar() {
+  async listar() {
     return Patron.all();
   },
 
-  obtenerPorId(id) {
-    const patron = Patron.find(id);
+  async obtenerPorId(id) {
+    const patron = await Patron.find(id);
     if (!patron) return null;
     return {
       patron,
-      turnosPorDia: Patron.turnosConIdPorDia(patron.id),
+      turnosPorDia: await Patron.turnosConIdPorDia(patron.id),
       RUTINAS,
       DIAS,
     };
   },
 
-  crear(datos) {
+  async crear(datos) {
     return Patron.create(datos);
   },
 
-  actualizar(id, datos) {
+  async actualizar(id, datos) {
     return Patron.update(id, datos);
   },
 
-  eliminar(id) {
+  async eliminar(id) {
     return Patron.remove(id);
   },
 
-  agregarTurno(id, diaSemana, horaInicio, horaFin) {
+  async agregarTurno(id, diaSemana, horaInicio, horaFin) {
     if (!horaInicio || !horaFin) throw new Error('Horas obligatorias.');
     if (horaFin <= horaInicio) throw new Error('La hora fin debe ser mayor que la de inicio.');
     return Patron.addTurno(id, Number(diaSemana), horaInicio, horaFin);
   },
 
-  eliminarTurno(id, turnoId) {
-    return Patron.removeTurno(id, turnoId);
+  async eliminarTurno(id, turnoId) {
+    return Patron.removeTurno(turnoId);
   },
 };
 

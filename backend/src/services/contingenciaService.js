@@ -1,8 +1,5 @@
 // =====================================================================
 //  contingenciaService.js  —  Reemplazos ante contingencias operativas.
-//  buscarReemplazos: propone colaboradores viables para el turno afectado.
-//  aplicar: confirma un reemplazo, protege el horario original y registra
-//           el cambio en el historial. Nunca modifica otros turnos.
 // =====================================================================
 import Usuario from '../models/usuario.js';
 import Programacion from '../models/programacion.js';
@@ -18,39 +15,39 @@ function solapan(aIni, aFin, bIni, bFin) {
   return !(bFin <= aIni || bIni >= aFin);
 }
 
-export function buscarReemplazos(contingenciaId) {
-  const c = Contingencia.find(contingenciaId);
+export async function buscarReemplazos(contingenciaId) {
+  const c = await Contingencia.find(contingenciaId);
   if (!c) return null;
   const sedeId = c.sede_id;
   const fecha = c.fecha;
   const semana = lunesDe(fecha);
-  const prog = Programacion.find(sedeId, semana);
+  const prog = await Programacion.find(sedeId, semana);
   if (!prog) return { contingencia: c, sinProgramacion: true, afectados: [], propuestas: [], alerta: [] };
 
   const dia = diaSemanaLunes0(parseYMD(fecha));
-  const afectados = Programacion.turnosDeUsuario(prog.id, c.usuario_id).filter((t) => t.fecha === fecha);
+  const afectados = (await Programacion.turnosDeUsuario(prog.id, c.usuario_id)).filter((t) => t.fecha === fecha);
 
-  const colaboradores = Usuario.paraProgramacion(sedeId);
-  const afectado = colaboradores.find((x) => x.id === c.usuario_id) || Usuario.find(c.usuario_id);
+  const colaboradores = await Usuario.paraProgramacion(sedeId);
+  const afectado = colaboradores.find((x) => x.id === c.usuario_id) || await Usuario.find(c.usuario_id);
   if (afectados.length === 0) {
     return { contingencia: c, prog, afectado, afectados: [], propuestas: [], alerta: [], mensaje: 'El colaborador no tenía turno ese día.' };
   }
 
-  const hor = Horario.mapaPorSede(sedeId)[dia];
+  const hor = (await Horario.mapaPorSede(sedeId))[dia];
   const open = hor ? Math.floor(horaANumero(hor.apertura)) : 10;
   const close = hor ? Math.ceil(horaANumero(hor.cierre)) : 22;
 
   // Restricciones, ausencias y descansos vigentes esa fecha.
   const restr = new Map();
-  for (const r of Restriccion.activasPorSede(sedeId)) {
+  for (const r of await Restriccion.activasPorSede(sedeId)) {
     if (!restr.has(r.usuario_id)) restr.set(r.usuario_id, []);
     restr.get(r.usuario_id).push(r);
   }
-  const ausentesIds = new Set(Ausencia.vigentesEnRango(sedeId, fecha, fecha).map((a) => a.usuario_id));
-  const descansoIds = new Set(Descanso.aprobadasEnRango(sedeId, fecha, fecha).map((d) => d.usuario_id));
+  const ausentesIds = new Set((await Ausencia.vigentesEnRango(sedeId, fecha, fecha)).map((a) => a.usuario_id));
+  const descansoIds = new Set((await Descanso.aprobadasEnRango(sedeId, fecha, fecha)).map((d) => d.usuario_id));
 
   // Turnos de ese día (quién está ocupado) y horas semanales (balance).
-  const todos = Programacion.turnosConDetalle(prog.id);
+  const todos = await Programacion.turnosConDetalle(prog.id);
   const ocupado = new Map();
   const horasSem = new Map();
   for (const t of todos) {
@@ -105,26 +102,26 @@ export function buscarReemplazos(contingenciaId) {
 
 // Confirma un reemplazo: protege el original, cambia los turnos del afectado por
 // el reemplazo y registra el cambio. No toca ningún otro turno.
-export function aplicar(contingenciaId, reemplazoId, responsable) {
-  const c = Contingencia.find(contingenciaId);
+export async function aplicar(contingenciaId, reemplazoId, responsable) {
+  const c = await Contingencia.find(contingenciaId);
   if (!c) return { error: 'Contingencia no encontrada.' };
-  const prog = Programacion.find(c.sede_id, lunesDe(c.fecha));
+  const prog = await Programacion.find(c.sede_id, lunesDe(c.fecha));
   if (!prog) return { error: 'No hay programación para esa semana.' };
 
-  const afectados = Programacion.turnosDeUsuario(prog.id, c.usuario_id).filter((t) => t.fecha === c.fecha);
+  const afectados = (await Programacion.turnosDeUsuario(prog.id, c.usuario_id)).filter((t) => t.fecha === c.fecha);
   if (afectados.length === 0) return { error: 'El colaborador no tenía turno ese día.' };
 
-  Snapshot.guardar(prog.id); // protege el horario ORIGINAL (una sola vez)
+  await Snapshot.guardar(prog.id); // protege el horario ORIGINAL (una sola vez)
 
-  const afectadoNom = Usuario.find(c.usuario_id)?.nombre || `#${c.usuario_id}`;
-  const reempNom = Usuario.find(reemplazoId)?.nombre || `#${reemplazoId}`;
+  const afectadoNom = (await Usuario.find(c.usuario_id))?.nombre || `#${c.usuario_id}`;
+  const reempNom = (await Usuario.find(reemplazoId))?.nombre || `#${reemplazoId}`;
 
   for (const af of afectados) {
-    Programacion.insertarTurno({
+    await Programacion.insertarTurno({
       programacion_id: prog.id, usuario_id: Number(reemplazoId),
       fecha: c.fecha, hora_inicio: af.hora_inicio, hora_fin: af.hora_fin, orden: 0,
     });
-    Historial.add({
+    await Historial.add({
       programacion_id: prog.id, contingencia_id: c.id,
       usuario_afectado_id: c.usuario_id, reemplazo_id: Number(reemplazoId),
       responsable, motivo: c.motivo,
@@ -133,8 +130,8 @@ export function aplicar(contingenciaId, reemplazoId, responsable) {
     });
   }
   // Quita los turnos del colaborador afectado ese día.
-  Programacion.eliminarTurnosUsuarioFecha(prog.id, c.usuario_id, c.fecha);
-  Contingencia.setEstado(c.id, 'RESUELTA', Number(reemplazoId));
+  await Programacion.eliminarTurnosUsuarioFecha(prog.id, c.usuario_id, c.fecha);
+  await Contingencia.setEstado(c.id, 'RESUELTA', Number(reemplazoId));
   return { ok: true };
 }
 

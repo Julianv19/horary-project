@@ -5,8 +5,8 @@ import Sede from '../models/sede.js';
 import Dominical from '../models/dominical.js';
 
 export const dominicalService = {
-  obtenerReporte(requestedSedeId, mesQuery) {
-    const sedes = Sede.activas();
+  async obtenerReporte(requestedSedeId, mesQuery) {
+    const sedes = await Sede.activas();
     const sedeId = requestedSedeId ? Number(requestedSedeId) : (sedes[0]?.id ?? null);
 
     const hoy = new Date();
@@ -14,14 +14,9 @@ export const dominicalService = {
     const anio = Number(mesStr.slice(0, 4));
     const mes = Number(mesStr.slice(5, 7));
 
-    const reporte = sedeId ? Dominical.reporteMes(sedeId, anio, mes) : { domingos: [], colaboradores: [] };
+    const reporte = sedeId ? await Dominical.reporteMes(sedeId, anio, mes) : { domingos: [], colaboradores: [] };
 
-    return {
-      sedes,
-      sedeId,
-      mesStr,
-      reporte,
-    };
+    return { sedes, sedeId, mesStr, reporte };
   },
 };
 

@@ -3,8 +3,8 @@
 // =====================================================================
 import { dashboardService } from '../../services/dashboardService.js';
 
-export function index(req, res) {
-  return res.json(dashboardService.getDashboardData(req.query.sede));
+export async function index(req, res) {
+  return res.json(await dashboardService.getDashboardData(req.query.sede));
 }
 
 export default { index };

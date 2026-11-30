@@ -11,9 +11,9 @@ const toPublic = (cuenta) => ({
   usuarioId: cuenta.usuario_id ?? null,
 });
 
-export function login(req, res) {
+export async function login(req, res) {
   const { username, password } = req.body;
-  const cuenta = authService.autenticar(username, password);
+  const cuenta = await authService.autenticar(username, password);
   if (!cuenta) {
     return res.status(401).json({ error: 'Usuario o contraseña incorrectos.' });
   }

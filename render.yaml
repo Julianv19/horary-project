@@ -1,0 +1,19 @@
+# Blueprint de Render para el backend (API). El frontend se despliega en Cloudflare Pages.
+services:
+  - type: web
+    name: jamf-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    # db:init es idempotente: crea el esquema y siembra datos solo si está vacío.
+    buildCommand: npm install && npm run db:init
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL   # Cadena de conexión de Neon (pégala en el dashboard)
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN    # URL del frontend en Cloudflare Pages
+        sync: false
+      - key: NODE_ENV
+        value: production

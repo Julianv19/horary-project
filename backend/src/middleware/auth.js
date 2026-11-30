@@ -2,11 +2,15 @@
 import Cuenta from '../models/cuenta.js';
 
 // Carga la cuenta de la sesión en req.cuenta / res.locals.cuenta.
-export function cargarCuenta(req, res, next) {
-  const id = req.session?.cuentaId;
-  req.cuenta = id ? Cuenta.find(id) : null;
-  res.locals.cuenta = req.cuenta || null;
-  next();
+export async function cargarCuenta(req, res, next) {
+  try {
+    const id = req.session?.cuentaId;
+    req.cuenta = id ? await Cuenta.find(id) : null;
+    res.locals.cuenta = req.cuenta || null;
+    next();
+  } catch (e) {
+    next(e);
+  }
 }
 
 // Exige sesión iniciada.

@@ -5,10 +5,10 @@ import Catalogo from '../models/catalogo.js';
 import Usuario from '../models/usuario.js';
 
 export const dashboardService = {
-  getDashboardData(requestedSedeId) {
-    const sedes = Catalogo.sedes();
+  async getDashboardData(requestedSedeId) {
+    const sedes = await Catalogo.sedes();
     const sedeId = requestedSedeId ? Number(requestedSedeId) : (sedes[0]?.id ?? null);
-    const usuarios = Usuario.listar(sedeId);
+    const usuarios = await Usuario.listar(sedeId);
 
     // Indicadores consolidados por estado (req 11)
     const estados = {
@@ -54,9 +54,9 @@ export const dashboardService = {
     return {
       sedes,
       sedeId,
-      jornadas: Catalogo.jornadas(),
+      jornadas: await Catalogo.jornadas(),
       totalColaboradores: usuarios.length,
-      contarPorArea: Usuario.contarPorArea(sedeId),
+      contarPorArea: await Usuario.contarPorArea(sedeId),
       indicadores,
       grupos,
     };

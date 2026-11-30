@@ -6,20 +6,20 @@ import Programacion from '../models/programacion.js';
 import { lunesDe, toYMD, fechasSemana, horaANumero, DIAS } from '../lib/fechas.js';
 
 export const miHorarioService = {
-  obtenerHorarioColaborador(cuenta, semanaQuery) {
+  async obtenerHorarioColaborador(cuenta, semanaQuery) {
     const semana = semanaQuery ? lunesDe(semanaQuery) : lunesDe(toYMD(new Date()));
     const fechas = fechasSemana(semana);
     const dias = fechas.map((f, i) => ({ fecha: f, nombre: DIAS[i], turnos: [], horas: 0 }));
 
-    const usuario = cuenta?.usuario_id ? Usuario.find(cuenta.usuario_id) : null;
+    const usuario = cuenta?.usuario_id ? await Usuario.find(cuenta.usuario_id) : null;
     let publicado = false;
     let horasSemana = 0;
 
     if (usuario) {
-      const prog = Programacion.find(usuario.sede_id, semana);
+      const prog = await Programacion.find(usuario.sede_id, semana);
       publicado = !!prog && prog.estado === 'PUBLICADA';
       if (publicado) {
-        for (const t of Programacion.turnosDeUsuario(prog.id, usuario.id)) {
+        for (const t of await Programacion.turnosDeUsuario(prog.id, usuario.id)) {
           const i = fechas.indexOf(t.fecha);
           if (i < 0) continue;
           const h = horaANumero(t.hora_fin) - horaANumero(t.hora_inicio);

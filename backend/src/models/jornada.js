@@ -5,13 +5,13 @@ import db from '../config/db.js';
 const num = (v) => (v === '' || v === undefined || v === null ? null : Number(v));
 
 export const Jornada = {
-  all() {
+  async all() {
     return db.prepare('SELECT * FROM jornada_tipo ORDER BY id').all();
   },
-  find(id) {
+  async find(id) {
     return db.prepare('SELECT * FROM jornada_tipo WHERE id = ?').get(id);
   },
-  create(d) {
+  async create(d) {
     return db.prepare(`
       INSERT INTO jornada_tipo
         (codigo, nombre, horas_dia_exactas, horas_dia_min, horas_dia_max,
@@ -24,7 +24,7 @@ export const Jornada = {
       num(d.dias_trabajo) ?? 6, d.descripcion?.trim() || null
     );
   },
-  update(id, d) {
+  async update(id, d) {
     return db.prepare(`
       UPDATE jornada_tipo SET
         codigo = ?, nombre = ?, horas_dia_exactas = ?, horas_dia_min = ?,
@@ -38,7 +38,7 @@ export const Jornada = {
       num(d.dias_trabajo) ?? 6, d.descripcion?.trim() || null, id
     );
   },
-  remove(id) {
+  async remove(id) {
     return db.prepare('DELETE FROM jornada_tipo WHERE id = ?').run(id);
   },
 };

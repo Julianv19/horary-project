@@ -7,35 +7,35 @@ import { DIAS } from '../lib/fechas.js';
 import { RESTRICCION_TURNOS as TURNOS } from '../lib/restricciones.js';
 
 export const restriccionService = {
-  obtenerDatosVista(usuarioId) {
-    const usuario = Usuario.find(usuarioId);
+  async obtenerDatosVista(usuarioId) {
+    const usuario = await Usuario.find(usuarioId);
     if (!usuario) return null;
 
     return {
       usuario,
-      restricciones: Restriccion.porUsuario(usuario.id),
+      restricciones: await Restriccion.porUsuario(usuario.id),
       tipos: RESTRICCION2_TIPOS,
       turnos: TURNOS,
       DIAS,
     };
   },
 
-  crear(usuarioId, datos) {
+  async crear(usuarioId, datos) {
     if (!datos.tipo) {
       throw new Error('Selecciona un tipo de restricción.');
     }
     return Restriccion.create(usuarioId, datos);
   },
 
-  eliminar(restriccionId) {
+  async eliminar(restriccionId) {
     return Restriccion.remove(restriccionId);
   },
 
-  toggle(restriccionId) {
+  async toggle(restriccionId) {
     return Restriccion.toggle(restriccionId);
   },
 
-  setEstado(restriccionId, nuevoEstado) {
+  async setEstado(restriccionId, nuevoEstado) {
     return Restriccion.setEstado(restriccionId, nuevoEstado);
   },
 };

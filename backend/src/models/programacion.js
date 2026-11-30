@@ -2,50 +2,50 @@
 import db from '../config/db.js';
 
 export const Programacion = {
-  find(sedeId, semanaInicio) {
+  async find(sedeId, semanaInicio) {
     return db.prepare(
       'SELECT * FROM programacion WHERE sede_id = ? AND semana_inicio = ?'
     ).get(sedeId, semanaInicio);
   },
 
-  findOrCreate(sedeId, semanaInicio) {
-    let p = this.find(sedeId, semanaInicio);
+  async findOrCreate(sedeId, semanaInicio) {
+    let p = await this.find(sedeId, semanaInicio);
     if (!p) {
-      const r = db.prepare(
+      const r = await db.prepare(
         'INSERT INTO programacion (sede_id, semana_inicio) VALUES (?, ?)'
       ).run(sedeId, semanaInicio);
-      p = db.prepare('SELECT * FROM programacion WHERE id = ?').get(r.lastInsertRowid);
+      p = await db.prepare('SELECT * FROM programacion WHERE id = ?').get(r.lastInsertRowid);
     }
     return p;
   },
 
-  listarPorSede(sedeId) {
+  async listarPorSede(sedeId) {
     return db.prepare(
       'SELECT * FROM programacion WHERE sede_id = ? ORDER BY semana_inicio DESC'
     ).all(sedeId);
   },
 
-  setEstado(id, estado) {
+  async setEstado(id, estado) {
     return db.prepare('UPDATE programacion SET estado = ? WHERE id = ?').run(estado, id);
   },
 
-  turnosDeUsuario(programacionId, usuarioId) {
+  async turnosDeUsuario(programacionId, usuarioId) {
     return db.prepare(
       'SELECT * FROM turno WHERE programacion_id = ? AND usuario_id = ? ORDER BY fecha, orden'
     ).all(programacionId, usuarioId);
   },
 
-  limpiarTurnos(programacionId) {
+  async limpiarTurnos(programacionId) {
     return db.prepare('DELETE FROM turno WHERE programacion_id = ?').run(programacionId);
   },
 
-  eliminarTurnosUsuarioFecha(programacionId, usuarioId, fecha) {
+  async eliminarTurnosUsuarioFecha(programacionId, usuarioId, fecha) {
     return db.prepare(
       'DELETE FROM turno WHERE programacion_id = ? AND usuario_id = ? AND fecha = ?'
     ).run(programacionId, usuarioId, fecha);
   },
 
-  insertarTurno(t) {
+  async insertarTurno(t) {
     return db.prepare(`
       INSERT INTO turno (programacion_id, usuario_id, fecha, hora_inicio, hora_fin, orden)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -53,7 +53,7 @@ export const Programacion = {
   },
 
   // Turnos de una programación con detalle de usuario/rol/área/jornada.
-  turnosConDetalle(programacionId) {
+  async turnosConDetalle(programacionId) {
     return db.prepare(`
       SELECT  tu.*, u.nombre AS usuario,
               rol.nombre AS rol, rol.color AS rol_color,

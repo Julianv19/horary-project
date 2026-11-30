@@ -117,22 +117,22 @@ function mejorVentana(open, close, L, remHora) {
 //    6. Inducción: el nuevo hereda el turno de su mentor
 //    7. Sugerencias y preferencias operativas (turno sugerido)
 //    8. Equilibrio de jornadas (descanso en días de menor demanda, rotación)
-export function generar(sedeId, semanaInicio, opciones = {}) {
-  const colaboradores = Usuario.paraProgramacion(sedeId);
-  const cobertura = Cobertura.mapaPorSede(sedeId); // [dia][hora][rol_id]
-  const horarios = Horario.mapaPorSede(sedeId);    // [dia]={apertura,cierre}
+export async function generar(sedeId, semanaInicio, opciones = {}) {
+  const colaboradores = await Usuario.paraProgramacion(sedeId);
+  const cobertura = await Cobertura.mapaPorSede(sedeId); // [dia][hora][rol_id]
+  const horarios = await Horario.mapaPorSede(sedeId);    // [dia]={apertura,cierre}
   const fechas = fechasSemana(semanaInicio);
 
   // Demanda operativa (refuerzo por franja/rol) agrupada por día de la semana.
   const demandaPorDia = {};
-  for (const dm of Demanda.activasPorSede(sedeId)) {
+  for (const dm of await Demanda.activasPorSede(sedeId)) {
     if (!dm.rol_id) continue; // el refuerzo general se reporta, no se asigna por rol
     (demandaPorDia[dm.dia_semana] ??= []).push(dm);
   }
 
   // Descansos APROBADOS dentro de la semana → mapa usuario_id -> Set(diaIndex)
   const forzados = new Map();
-  for (const d of Descanso.aprobadasEnRango(sedeId, fechas[0], fechas[6])) {
+  for (const d of await Descanso.aprobadasEnRango(sedeId, fechas[0], fechas[6])) {
     const dia = fechas.indexOf(d.fecha);
     if (dia < 0) continue;
     if (!forzados.has(d.usuario_id)) forzados.set(d.usuario_id, new Set());
@@ -140,19 +140,19 @@ export function generar(sedeId, semanaInicio, opciones = {}) {
   }
 
   // Ausencias (incapacidad/licencia/vacaciones/permiso) que caen en la semana.
-  const ausentes = mapaDiasPorRango(Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6]), fechas);
+  const ausentes = mapaDiasPorRango(await Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6]), fechas);
 
   // Patrones asignados (turnos por día, incluye partidos).
   const patronDias = new Map();
   for (const pid of [...new Set(colaboradores.map((c) => c.patron_id).filter(Boolean))]) {
-    patronDias.set(pid, Patron.turnosPorDia(pid));
+    patronDias.set(pid, await Patron.turnosPorDia(pid));
   }
 
   // Rotación de descanso dominical: en cada rol, descansa el domingo quien
   // MENOS domingos ha descansado hasta ahora (solo trabajadores de semana completa).
   const domingoDescanso = new Set();
   if (opciones.rotarDomingos) {
-    const hist = Dominical.historialConteo(sedeId, semanaInicio);
+    const hist = await Dominical.historialConteo(sedeId, semanaInicio);
     const porRol = new Map();
     for (const c of colaboradores) {
       if (diasPermitidos(c).length < 7) continue;               // solo semana completa
@@ -182,7 +182,7 @@ export function generar(sedeId, semanaInicio, opciones = {}) {
   const opuesto = (t) => (t === 'MANANA' ? 'TARDE_NOCHE' : 'MANANA');
   const sPrioriza = new Map();
   const sEvita = new Map();
-  for (const s of Sugerencia.activasPorSede(sedeId)) {
+  for (const s of await Sugerencia.activasPorSede(sedeId)) {
     if (s.tipo === 'PRIORIZAR_TURNO' && s.turno) sPrioriza.set(s.usuario_id, s.turno);
     else if (s.tipo === 'EVITAR_TURNO' && s.turno) sEvita.set(s.usuario_id, s.turno);
   }
@@ -190,14 +190,14 @@ export function generar(sedeId, semanaInicio, opciones = {}) {
 
   // Restricciones múltiples por colaborador (vacaciones, días/franjas, rangos).
   const restrPorUsuario = new Map();
-  for (const r of Restriccion.activasPorSede(sedeId)) {
+  for (const r of await Restriccion.activasPorSede(sedeId)) {
     if (!restrPorUsuario.has(r.usuario_id)) restrPorUsuario.set(r.usuario_id, []);
     restrPorUsuario.get(r.usuario_id).push(r);
   }
 
   // Inducciones vigentes: colaborador nuevo -> mentor (para alinear turnos).
   const mentorDe = new Map();
-  for (const ind of Induccion.vigentesPorSede(sedeId, fechas[0])) {
+  for (const ind of await Induccion.vigentesPorSede(sedeId, fechas[0])) {
     if (ind.mentor_id) mentorDe.set(ind.usuario_id, ind.mentor_id);
   }
 
@@ -314,22 +314,22 @@ export function generar(sedeId, semanaInicio, opciones = {}) {
   }
 
   // Persistir
-  const prog = Programacion.findOrCreate(sedeId, semanaInicio);
-  Programacion.limpiarTurnos(prog.id);
-  for (const t of turnos) Programacion.insertarTurno({ ...t, programacion_id: prog.id });
+  const prog = await Programacion.findOrCreate(sedeId, semanaInicio);
+  await Programacion.limpiarTurnos(prog.id);
+  for (const t of turnos) await Programacion.insertarTurno({ ...t, programacion_id: prog.id });
 
   return { programacion: prog, totalTurnos: turnos.length };
 }
 
 // ---- Reporte --------------------------------------------------------
-export function reporte(sedeId, semanaInicio) {
-  const prog = Programacion.find(sedeId, semanaInicio);
+export async function reporte(sedeId, semanaInicio) {
+  const prog = await Programacion.find(sedeId, semanaInicio);
   if (!prog) return null;
 
-  const turnos = Programacion.turnosConDetalle(prog.id);
-  const cobertura = Cobertura.mapaPorSede(sedeId);
-  const horarios = Horario.mapaPorSede(sedeId);
-  const colaboradores = Usuario.paraProgramacion(sedeId);
+  const turnos = await Programacion.turnosConDetalle(prog.id);
+  const cobertura = await Cobertura.mapaPorSede(sedeId);
+  const horarios = await Horario.mapaPorSede(sedeId);
+  const colaboradores = await Usuario.paraProgramacion(sedeId);
   const fechas = fechasSemana(semanaInicio);
   const fechaADia = Object.fromEntries(fechas.map((f, i) => [f, i]));
 
@@ -389,7 +389,7 @@ export function reporte(sedeId, semanaInicio) {
   }
 
   // Marcar días de ausencia (incapacidad/licencia/...) en el resumen por colaborador.
-  for (const a of Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6])) {
+  for (const a of await Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6])) {
     const colab = porColab.get(a.usuario_id);
     if (!colab) continue;
     for (let i = 0; i < 7; i++) {
@@ -581,17 +581,17 @@ export function reporte(sedeId, semanaInicio) {
 // ---- Modificar una programación ya generada ante ausencias ----------
 // Quita de la semana ya generada los turnos que caen en una ausencia, para
 // que el administrador vea los huecos y los cubra (o regenere la semana).
-export function aplicarAusencias(sedeId, semanaInicio) {
-  const prog = Programacion.find(sedeId, semanaInicio);
+export async function aplicarAusencias(sedeId, semanaInicio) {
+  const prog = await Programacion.find(sedeId, semanaInicio);
   if (!prog) return { sinProgramacion: true, eliminados: 0 };
 
   const fechas = fechasSemana(semanaInicio);
-  const filas = Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6]);
+  const filas = await Ausencia.vigentesEnRango(sedeId, fechas[0], fechas[6]);
   let eliminados = 0;
   for (const a of filas) {
     for (let i = 0; i < 7; i++) {
       if (fechas[i] >= a.fecha_inicio && fechas[i] <= a.fecha_fin) {
-        const r = Programacion.eliminarTurnosUsuarioFecha(prog.id, a.usuario_id, fechas[i]);
+        const r = await Programacion.eliminarTurnosUsuarioFecha(prog.id, a.usuario_id, fechas[i]);
         eliminados += r.changes || 0;
       }
     }
@@ -602,12 +602,12 @@ export function aplicarAusencias(sedeId, semanaInicio) {
 // ---- Validación de reglas obligatorias ------------------------------
 // Revisa los turnos ya generados contra las reglas que NO se pueden incumplir.
 // Devuelve { conflictos:[{colaborador,turno,motivo,severidad}], obligatorias }.
-export function validar(sedeId, semanaInicio) {
-  const prog = Programacion.find(sedeId, semanaInicio);
+export async function validar(sedeId, semanaInicio) {
+  const prog = await Programacion.find(sedeId, semanaInicio);
   if (!prog) return { conflictos: [], obligatorias: 0, sinProgramacion: true };
 
-  const turnos = Programacion.turnosConDetalle(prog.id);
-  const colaboradores = Usuario.paraProgramacion(sedeId);
+  const turnos = await Programacion.turnosConDetalle(prog.id);
+  const colaboradores = await Usuario.paraProgramacion(sedeId);
   const byId = new Map(colaboradores.map((c) => [c.id, c]));
   const fechas = fechasSemana(semanaInicio);
   const fechaADia = Object.fromEntries(fechas.map((f, i) => [f, i]));
@@ -660,7 +660,7 @@ export function validar(sedeId, semanaInicio) {
 
   // 3) Sugerencias: "evitar turno" incumplido (no bloquea).
   const evita = new Map();
-  for (const s of Sugerencia.activasPorSede(sedeId)) {
+  for (const s of await Sugerencia.activasPorSede(sedeId)) {
     if (s.tipo === 'EVITAR_TURNO' && s.turno) evita.set(s.usuario_id, s.turno);
   }
   for (const t of turnos) {
@@ -718,7 +718,7 @@ export function validar(sedeId, semanaInicio) {
     (asignado[dia][c.rol_id] ??= {});
     for (let h = ini; h < fin; h++) asignado[dia][c.rol_id][h] = (asignado[dia][c.rol_id][h] || 0) + 1;
   }
-  for (const dm of Demanda.activasPorSede(sedeId)) {
+  for (const dm of await Demanda.activasPorSede(sedeId)) {
     if (!dm.rol_id) continue;
     const hi = Math.floor(horaANumero(dm.hora_inicio));
     const hf = Math.ceil(horaANumero(dm.hora_fin));
@@ -736,7 +736,7 @@ export function validar(sedeId, semanaInicio) {
   }
 
   // 6) Cobertura mínima (consolidada): cuántos cupos requeridos quedan sin cubrir.
-  const cob = Cobertura.mapaPorSede(sedeId);
+  const cob = await Cobertura.mapaPorSede(sedeId);
   let faltantes = 0;
   for (const d of Object.keys(cob)) {
     for (const h of Object.keys(cob[d])) {

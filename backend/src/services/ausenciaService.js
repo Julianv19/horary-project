@@ -8,11 +8,11 @@ import * as aforo from './aforoService.js';
 import { lunesDe, toYMD } from '../lib/fechas.js';
 
 export const ausenciaService = {
-  obtenerDatosVista() {
-    const sedes = Sede.activas();
+  async obtenerDatosVista() {
+    const sedes = await Sede.activas();
     return {
-      ausencias: Ausencia.all(),
-      usuarios: Usuario.listar(),
+      ausencias: await Ausencia.all(),
+      usuarios: await Usuario.listar(),
       tipos: TIPOS,
       sedes,
       sedeId: sedes[0]?.id ?? null,
@@ -20,15 +20,15 @@ export const ausenciaService = {
     };
   },
 
-  crear(datos) {
+  async crear(datos) {
     return Ausencia.create(datos);
   },
 
-  eliminar(id) {
+  async eliminar(id) {
     return Ausencia.remove(id);
   },
 
-  aplicar(sedeId, semana) {
+  async aplicar(sedeId, semana) {
     return aforo.aplicarAusencias(Number(sedeId), lunesDe(semana));
   },
 };

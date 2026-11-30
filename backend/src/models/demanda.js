@@ -5,8 +5,8 @@ import { DIAS } from '../lib/fechas.js';
 export const PRIORIDADES = ['ALTA', 'MEDIA', 'BAJA'];
 
 export const Demanda = {
-  all() {
-    const rows = db.prepare(`
+  async all() {
+    const rows = await db.prepare(`
       SELECT d.*, rol.nombre AS rol_nombre, sede.nombre AS sede_nombre
       FROM demanda d
       LEFT JOIN rol ON rol.id = d.rol_id
@@ -22,9 +22,9 @@ export const Demanda = {
     }));
   },
 
-  find(id) { return db.prepare('SELECT * FROM demanda WHERE id = ?').get(id); },
+  async find(id) { return db.prepare('SELECT * FROM demanda WHERE id = ?').get(id); },
 
-  create(d) {
+  async create(d) {
     return db.prepare(`
       INSERT INTO demanda (sede_id, dia_semana, hora_inicio, hora_fin, rol_id, personas, prioridad, obs, activa)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
@@ -35,7 +35,7 @@ export const Demanda = {
     );
   },
 
-  update(id, d) {
+  async update(id, d) {
     return db.prepare(`
       UPDATE demanda SET sede_id=?, dia_semana=?, hora_inicio=?, hora_fin=?, rol_id=?, personas=?, prioridad=?, obs=?
       WHERE id=?
@@ -46,9 +46,9 @@ export const Demanda = {
     );
   },
 
-  remove(id) { return db.prepare('DELETE FROM demanda WHERE id = ?').run(id); },
+  async remove(id) { return db.prepare('DELETE FROM demanda WHERE id = ?').run(id); },
 
-  activasPorSede(sedeId) {
+  async activasPorSede(sedeId) {
     return db.prepare('SELECT * FROM demanda WHERE sede_id = ? AND activa = 1').all(sedeId);
   },
 };

@@ -1,29 +1,35 @@
-// Conexión única (singleton) a la base de datos SQLite usando el módulo nativo node:sqlite.
-import { DatabaseSync } from 'node:sqlite';
-import { resolve, dirname } from 'node:path';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+// Conexión a Postgres (Neon) con un shim que imita la API de node:sqlite usada
+// por los modelos: prepare(sql).get/all/run (asíncronos) y exec(sql).
+// No reescribimos el SQL de los modelos: toPg traduce los ? a $1,$2,...
+import pg from 'pg';
 import { env } from './env.js';
+import { toPg, withReturning } from './pgsql.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const projectRoot = resolve(__dirname, '..', '..');
-const dbFile = resolve(projectRoot, env.dbPath);
+// bigint (COUNT, etc.) como número en vez de string.
+pg.types.setTypeParser(20, (v) => (v === null ? null : parseInt(v, 10)));
 
-if (!existsSync(dbFile)) {
-  console.warn(
-    `⚠  No se encontró la base de datos en ${dbFile}.\n` +
-    `   Ejecuta "npm run db:init" para crearla antes de arrancar.`
-  );
-}
+const local = /localhost|127\.0\.0\.1/.test(env.databaseUrl || '');
+export const pool = new pg.Pool({
+  connectionString: env.databaseUrl,
+  ssl: local ? false : { rejectUnauthorized: false }, // Neon exige TLS
+});
 
-export const db = new DatabaseSync(dbFile);
-db.exec('PRAGMA foreign_keys = ON;');
+export const db = {
+  prepare(sql) {
+    return {
+      get: async (...params) => (await pool.query(toPg(sql), params)).rows[0],
+      all: async (...params) => (await pool.query(toPg(sql), params)).rows,
+      run: async (...params) => {
+        const res = await pool.query(toPg(withReturning(sql)), params);
+        return { changes: res.rowCount, lastInsertRowid: res.rows[0]?.id };
+      },
+    };
+  },
+  // SQL crudo (schema/seed, multi-sentencia). Sin parámetros.
+  exec: (sql) => pool.query(sql),
+};
 
-// Cierre ordenado
-function cerrar() {
-  try { db.close(); } catch { /* ignore */ }
-}
-process.on('SIGINT', () => { cerrar(); process.exit(0); });
-process.on('SIGTERM', () => { cerrar(); process.exit(0); });
+process.on('SIGINT', async () => { await pool.end().catch(() => {}); process.exit(0); });
+process.on('SIGTERM', async () => { await pool.end().catch(() => {}); process.exit(0); });
 
 export default db;

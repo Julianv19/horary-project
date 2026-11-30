@@ -1,16 +1,15 @@
 -- =====================================================================
 --  Esquema de base de datos  —  Horary Project
---  Motor: SQLite (node:sqlite)
+--  Motor: PostgreSQL (Neon)
 --  Convención: nombres de tabla en singular, snake_case.
+--  Los "booleanos" se guardan como INTEGER (0/1) para no cambiar la lógica JS.
 -- =====================================================================
-
-PRAGMA foreign_keys = ON;
 
 -- ---------------------------------------------------------------------
 --  SEDE  (multi-sede desde el diseño)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sede (
-  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  id        SERIAL PRIMARY KEY,
   nombre    TEXT    NOT NULL,
   ciudad    TEXT,
   activo    INTEGER NOT NULL DEFAULT 1
@@ -18,10 +17,9 @@ CREATE TABLE IF NOT EXISTS sede (
 
 -- ---------------------------------------------------------------------
 --  ÁREA  (grupo por el que se totaliza el aforo)
---  Ej: ADMINISTRACIÓN, COCINA, SALÓN, DOMICILIOS
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS area (
-  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  id        SERIAL PRIMARY KEY,
   nombre    TEXT    NOT NULL UNIQUE,
   orden     INTEGER NOT NULL DEFAULT 0
 );
@@ -30,7 +28,7 @@ CREATE TABLE IF NOT EXISTS area (
 --  ROL / CARGO  (pertenece a un área, con color de convención)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS rol (
-  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  id        SERIAL PRIMARY KEY,
   nombre    TEXT    NOT NULL,
   area_id   INTEGER NOT NULL REFERENCES area(id) ON DELETE RESTRICT,
   color     TEXT    DEFAULT '#cccccc',
@@ -39,60 +37,74 @@ CREATE TABLE IF NOT EXISTS rol (
 
 -- ---------------------------------------------------------------------
 --  TIPO DE JORNADA  (contrato: reglas de horas configurables)
---  horas_dia_exactas: si > 0, el tipo exige exactamente ese nº de horas/día
---                     (ej. Tiempo Completo = 7). NULL/0 = flexible por rango.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS jornada_tipo (
-  id                INTEGER PRIMARY KEY AUTOINCREMENT,
-  codigo            TEXT    NOT NULL UNIQUE,   -- TC, PAR, SUP, FDS, TER
+  id                SERIAL PRIMARY KEY,
+  codigo            TEXT    NOT NULL UNIQUE,
   nombre            TEXT    NOT NULL,
-  horas_dia_exactas REAL,                      -- p.ej. 7 para TC; NULL si flexible
+  horas_dia_exactas REAL,
   horas_dia_min     REAL,
   horas_dia_max     REAL,
   horas_sem_min     REAL,
   horas_sem_max     REAL,
-  dias_trabajo      INTEGER DEFAULT 6,          -- días laborables por semana
+  dias_trabajo      INTEGER DEFAULT 6,
   descripcion       TEXT
+);
+
+-- ---------------------------------------------------------------------
+--  PATRÓN  (plantilla de turnos) — antes de usuario, que lo referencia
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS patron (
+  id          SERIAL PRIMARY KEY,
+  nombre      TEXT    NOT NULL,
+  rutina      TEXT,
+  descripcion TEXT
+);
+
+CREATE TABLE IF NOT EXISTS patron_turno (
+  id           SERIAL PRIMARY KEY,
+  patron_id    INTEGER NOT NULL REFERENCES patron(id) ON DELETE CASCADE,
+  dia_semana   INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+  hora_inicio  TEXT    NOT NULL,
+  hora_fin     TEXT    NOT NULL,
+  orden        INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------------------------------------------------------------------
 --  USUARIO / COLABORADOR
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS usuario (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  id               SERIAL PRIMARY KEY,
   nombre           TEXT    NOT NULL,
   email            TEXT,
   sede_id          INTEGER NOT NULL REFERENCES sede(id)         ON DELETE RESTRICT,
   rol_id           INTEGER NOT NULL REFERENCES rol(id)          ON DELETE RESTRICT,
   jornada_tipo_id  INTEGER NOT NULL REFERENCES jornada_tipo(id) ON DELETE RESTRICT,
   patron_id        INTEGER REFERENCES patron(id)                ON DELETE SET NULL,
-  restriccion_tipo  TEXT NOT NULL DEFAULT 'NINGUNA', -- NINGUNA|FIJO_MANANA|FIJO_TARDE_NOCHE|MEDICA|ESTUDIOS
-  restriccion_turno TEXT,                            -- MANANA|TARDE_NOCHE (para médica/estudios)
-  restriccion_obs   TEXT,                            -- observaciones adicionales
-  es_nuevo          INTEGER NOT NULL DEFAULT 0,      -- en inducción (para sugerencias)
+  restriccion_tipo  TEXT NOT NULL DEFAULT 'NINGUNA',
+  restriccion_turno TEXT,
+  restriccion_obs   TEXT,
+  es_nuevo          INTEGER NOT NULL DEFAULT 0,
   activo           INTEGER NOT NULL DEFAULT 1
 );
 
 -- ---------------------------------------------------------------------
---  HORARIO DE LA SEDE  (apertura/cierre variable por día de la semana)
---  dia_semana: 0=Lunes ... 6=Domingo
+--  HORARIO DE LA SEDE  (apertura/cierre por día de la semana)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sede_horario (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  id         SERIAL PRIMARY KEY,
   sede_id    INTEGER NOT NULL REFERENCES sede(id) ON DELETE CASCADE,
   dia_semana INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
-  apertura   TEXT    NOT NULL,   -- 'HH:MM'
-  cierre     TEXT    NOT NULL,   -- 'HH:MM'
+  apertura   TEXT    NOT NULL,
+  cierre     TEXT    NOT NULL,
   UNIQUE(sede_id, dia_semana)
 );
 
 -- ---------------------------------------------------------------------
 --  COBERTURA REQUERIDA  (base del aforo por cobertura)
---  Personas necesarias por sede + rol + día + hora.
---  hora: entero 0..23 (bloque horario que inicia a esa hora)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cobertura_requerida (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  id          SERIAL PRIMARY KEY,
   sede_id     INTEGER NOT NULL REFERENCES sede(id) ON DELETE CASCADE,
   rol_id      INTEGER NOT NULL REFERENCES rol(id)  ON DELETE CASCADE,
   dia_semana  INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
@@ -102,83 +114,59 @@ CREATE TABLE IF NOT EXISTS cobertura_requerida (
 );
 
 -- ---------------------------------------------------------------------
---  PATRÓN  (plantilla de turnos que asigna el administrador)
---  rutina orientativa: TODO_DIA | DIA | NOCHE | DIA_NOCHE
--- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS patron (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre      TEXT    NOT NULL,
-  rutina      TEXT,
-  descripcion TEXT
-);
-
-CREATE TABLE IF NOT EXISTS patron_turno (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  patron_id    INTEGER NOT NULL REFERENCES patron(id) ON DELETE CASCADE,
-  dia_semana   INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
-  hora_inicio  TEXT    NOT NULL,   -- 'HH:MM'
-  hora_fin     TEXT    NOT NULL,   -- 'HH:MM'
-  orden        INTEGER NOT NULL DEFAULT 0   -- para turnos partidos (0,1,...)
-);
-
--- ---------------------------------------------------------------------
 --  PROGRAMACIÓN  (una semana de horarios para una sede)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS programacion (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  id            SERIAL PRIMARY KEY,
   sede_id       INTEGER NOT NULL REFERENCES sede(id) ON DELETE CASCADE,
-  semana_inicio TEXT    NOT NULL,   -- 'YYYY-MM-DD' (lunes de la semana)
-  estado        TEXT    NOT NULL DEFAULT 'BORRADOR', -- BORRADOR | PUBLICADA
-  creado_en     TEXT    NOT NULL DEFAULT (datetime('now')),
+  semana_inicio TEXT    NOT NULL,
+  estado        TEXT    NOT NULL DEFAULT 'BORRADOR',
+  creado_en     TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(sede_id, semana_inicio)
 );
 
 -- ---------------------------------------------------------------------
 --  TURNO  (un bloque de trabajo de un usuario en una fecha)
---  Los turnos partidos se guardan como varias filas (orden 0,1,...).
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS turno (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  id               SERIAL PRIMARY KEY,
   programacion_id  INTEGER NOT NULL REFERENCES programacion(id) ON DELETE CASCADE,
   usuario_id       INTEGER NOT NULL REFERENCES usuario(id)      ON DELETE CASCADE,
-  fecha            TEXT    NOT NULL,   -- 'YYYY-MM-DD'
-  hora_inicio      TEXT    NOT NULL,   -- 'HH:MM'
-  hora_fin         TEXT    NOT NULL,   -- 'HH:MM'
+  fecha            TEXT    NOT NULL,
+  hora_inicio      TEXT    NOT NULL,
+  hora_fin         TEXT    NOT NULL,
   orden            INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------------------------------------------------------------------
 --  AUSENCIA  (descanso, licencia, incapacidad, vacaciones)
---  tipo: DESCANSO | LICENCIA | INCAPACIDAD | VACACIONES | PERMISO
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS ausencia (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  id            SERIAL PRIMARY KEY,
   usuario_id    INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
   tipo          TEXT    NOT NULL,
-  fecha_inicio  TEXT    NOT NULL,   -- 'YYYY-MM-DD'
-  fecha_fin     TEXT    NOT NULL,   -- 'YYYY-MM-DD'
+  fecha_inicio  TEXT    NOT NULL,
+  fecha_fin     TEXT    NOT NULL,
   motivo        TEXT
 );
 
 -- ---------------------------------------------------------------------
---  SOLICITUD DE DESCANSO  (la pide el colaborador; la aprueba el admin)
---  estado: PENDIENTE | APROBADA | RECHAZADA
+--  SOLICITUD DE DESCANSO
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS descanso_solicitud (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  id           SERIAL PRIMARY KEY,
   usuario_id   INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
-  fecha        TEXT    NOT NULL,   -- 'YYYY-MM-DD' día solicitado
+  fecha        TEXT    NOT NULL,
   estado       TEXT    NOT NULL DEFAULT 'PENDIENTE',
   motivo       TEXT,
-  creado_en    TEXT    NOT NULL DEFAULT (datetime('now'))
+  creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ---------------------------------------------------------------------
 --  CUENTA  (acceso al sistema: admin o colaborador)
---  usuario_id NULL  → cuenta de administrador no ligada a un colaborador.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cuenta (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  id            SERIAL PRIMARY KEY,
   username      TEXT    NOT NULL UNIQUE,
   password_hash TEXT    NOT NULL,
   es_admin      INTEGER NOT NULL DEFAULT 0,
@@ -188,10 +176,9 @@ CREATE TABLE IF NOT EXISTS cuenta (
 
 -- ---------------------------------------------------------------------
 --  SUGERENCIA  (peticiones previas a la generación del horario)
---  tipo: PRIORIZAR_TURNO | EVITAR_TURNO | ACOMPANAR | NOTA
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sugerencia (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  id              SERIAL PRIMARY KEY,
   sede_id         INTEGER REFERENCES sede(id)    ON DELETE CASCADE,
   usuario_id      INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
   tipo            TEXT NOT NULL,
@@ -199,14 +186,14 @@ CREATE TABLE IF NOT EXISTS sugerencia (
   otro_usuario_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
   texto           TEXT,
   activa          INTEGER NOT NULL DEFAULT 1,
-  creado_en       TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ---------------------------------------------------------------------
 --  INDUCCION  (colaborador nuevo + mentor que lo acompaña)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS induccion (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  id           SERIAL PRIMARY KEY,
   usuario_id   INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
   mentor_id    INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
   fecha_inicio TEXT,
@@ -219,7 +206,7 @@ CREATE TABLE IF NOT EXISTS induccion (
 --  DEMANDA  (demanda operativa: refuerzo por franja y rol)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS demanda (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  id          SERIAL PRIMARY KEY,
   sede_id     INTEGER NOT NULL REFERENCES sede(id) ON DELETE CASCADE,
   dia_semana  INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
   hora_inicio TEXT NOT NULL,
@@ -233,11 +220,9 @@ CREATE TABLE IF NOT EXISTS demanda (
 
 -- ---------------------------------------------------------------------
 --  RESTRICCION  (restricciones múltiples por colaborador)
---  tipo: FIJO_MANANA|FIJO_TARDE_NOCHE|MEDICA|ACADEMICA|VACACIONES|
---        DIAS_NO_DISPONIBLE|FRANJA_NO_DISPONIBLE
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS restriccion (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  id           SERIAL PRIMARY KEY,
   usuario_id   INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
   tipo         TEXT NOT NULL,
   turno        TEXT,
@@ -249,14 +234,14 @@ CREATE TABLE IF NOT EXISTS restriccion (
   estado       TEXT DEFAULT 'APROBADA',
   obs          TEXT,
   activa       INTEGER NOT NULL DEFAULT 1,
-  creado_en    TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ---------------------------------------------------------------------
 --  CONTINGENCIAS OPERATIVAS (novedades, historial, snapshot original)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS contingencia (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  id           SERIAL PRIMARY KEY,
   sede_id      INTEGER NOT NULL REFERENCES sede(id) ON DELETE CASCADE,
   usuario_id   INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
   fecha        TEXT NOT NULL,
@@ -265,14 +250,14 @@ CREATE TABLE IF NOT EXISTS contingencia (
   obs          TEXT,
   estado       TEXT NOT NULL DEFAULT 'ABIERTA',
   reemplazo_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
-  creado_en    TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS historial_cambio (
-  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  id                  SERIAL PRIMARY KEY,
   programacion_id     INTEGER REFERENCES programacion(id) ON DELETE CASCADE,
   contingencia_id     INTEGER REFERENCES contingencia(id) ON DELETE SET NULL,
-  fecha_hora          TEXT NOT NULL DEFAULT (datetime('now')),
+  fecha_hora          TIMESTAMPTZ NOT NULL DEFAULT now(),
   usuario_afectado_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
   reemplazo_id        INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
   responsable         TEXT,
@@ -282,7 +267,7 @@ CREATE TABLE IF NOT EXISTS historial_cambio (
 );
 
 CREATE TABLE IF NOT EXISTS turno_original (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  id              SERIAL PRIMARY KEY,
   programacion_id INTEGER NOT NULL REFERENCES programacion(id) ON DELETE CASCADE,
   usuario_id      INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
   fecha           TEXT NOT NULL,

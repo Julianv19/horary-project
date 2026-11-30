@@ -10,7 +10,7 @@ export const SUGERENCIA_TIPOS = [
 export const etiquetaSug = (v) => (SUGERENCIA_TIPOS.find((t) => t.val === v) || {}).label || v;
 
 export const Sugerencia = {
-  all(sedeId = null) {
+  async all(sedeId = null) {
     const base = `
       SELECT s.*, u.nombre AS usuario, sede.nombre AS sede, o.nombre AS otro_usuario
       FROM sugerencia s
@@ -22,9 +22,9 @@ export const Sugerencia = {
     return db.prepare(base + ' ORDER BY s.activa DESC, s.creado_en DESC').all();
   },
 
-  find(id) { return db.prepare('SELECT * FROM sugerencia WHERE id = ?').get(id); },
+  async find(id) { return db.prepare('SELECT * FROM sugerencia WHERE id = ?').get(id); },
 
-  create(d) {
+  async create(d) {
     return db.prepare(`
       INSERT INTO sugerencia (sede_id, usuario_id, tipo, turno, otro_usuario_id, texto, activa)
       VALUES (?, ?, ?, ?, ?, ?, 1)
@@ -35,11 +35,11 @@ export const Sugerencia = {
     );
   },
 
-  toggle(id) { return db.prepare('UPDATE sugerencia SET activa = 1 - activa WHERE id = ?').run(id); },
-  remove(id) { return db.prepare('DELETE FROM sugerencia WHERE id = ?').run(id); },
+  async toggle(id) { return db.prepare('UPDATE sugerencia SET activa = 1 - activa WHERE id = ?').run(id); },
+  async remove(id) { return db.prepare('DELETE FROM sugerencia WHERE id = ?').run(id); },
 
   // Sugerencias activas de una sede, para el generador y la validación.
-  activasPorSede(sedeId) {
+  async activasPorSede(sedeId) {
     return db.prepare('SELECT * FROM sugerencia WHERE sede_id = ? AND activa = 1').all(sedeId);
   },
 };

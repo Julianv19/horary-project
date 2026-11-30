@@ -3,7 +3,7 @@ import db from '../config/db.js';
 
 export const Usuario = {
   // Lista completa con detalle legible, opcionalmente filtrada por sede.
-  listar(sedeId = null) {
+  async listar(sedeId = null) {
     const base = `
       SELECT  u.id, u.nombre, u.activo,
               sede.nombre        AS sede,
@@ -20,12 +20,12 @@ export const Usuario = {
               u.es_nuevo          AS es_nuevo,
               CASE
                 WHEN u.activo = 0 THEN 'INACTIVO'
-                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo='INCAPACIDAD' AND date('now') BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'INCAPACIDAD'
-                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo='VACACIONES' AND date('now') BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'VACACIONES'
-                WHEN EXISTS (SELECT 1 FROM restriccion r WHERE r.usuario_id=u.id AND r.activa=1 AND r.tipo='VACACIONES' AND r.estado='APROBADA' AND date('now') BETWEEN r.fecha_inicio AND r.fecha_fin) THEN 'VACACIONES'
-                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo IN ('LICENCIA','PERMISO') AND date('now') BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'AUSENTE'
-                WHEN EXISTS (SELECT 1 FROM descanso_solicitud d WHERE d.usuario_id=u.id AND d.estado='APROBADA' AND d.fecha=date('now')) THEN 'DESCANSO'
-                WHEN EXISTS (SELECT 1 FROM induccion i WHERE i.usuario_id=u.id AND i.activa=1 AND (i.fecha_inicio IS NULL OR date('now') >= i.fecha_inicio) AND (i.fecha_fin IS NULL OR date('now') <= i.fecha_fin)) THEN 'INDUCCION'
+                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo='INCAPACIDAD' AND CURRENT_DATE::text BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'INCAPACIDAD'
+                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo='VACACIONES' AND CURRENT_DATE::text BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'VACACIONES'
+                WHEN EXISTS (SELECT 1 FROM restriccion r WHERE r.usuario_id=u.id AND r.activa=1 AND r.tipo='VACACIONES' AND r.estado='APROBADA' AND CURRENT_DATE::text BETWEEN r.fecha_inicio AND r.fecha_fin) THEN 'VACACIONES'
+                WHEN EXISTS (SELECT 1 FROM ausencia a WHERE a.usuario_id=u.id AND a.tipo IN ('LICENCIA','PERMISO') AND CURRENT_DATE::text BETWEEN a.fecha_inicio AND a.fecha_fin) THEN 'AUSENTE'
+                WHEN EXISTS (SELECT 1 FROM descanso_solicitud d WHERE d.usuario_id=u.id AND d.estado='APROBADA' AND d.fecha=CURRENT_DATE::text) THEN 'DESCANSO'
+                WHEN EXISTS (SELECT 1 FROM induccion i WHERE i.usuario_id=u.id AND i.activa=1 AND (i.fecha_inicio IS NULL OR CURRENT_DATE::text >= i.fecha_inicio) AND (i.fecha_fin IS NULL OR CURRENT_DATE::text <= i.fecha_fin)) THEN 'INDUCCION'
                 WHEN u.es_nuevo = 1 THEN 'INDUCCION'
                 ELSE 'DISPONIBLE'
               END AS estado
@@ -42,12 +42,12 @@ export const Usuario = {
     return db.prepare(base + ' ORDER BY sede.nombre, area.orden, rol.nombre, u.nombre').all();
   },
 
-  contar() {
-    return db.prepare('SELECT COUNT(*) AS n FROM usuario WHERE activo = 1').get().n;
+  async contar() {
+    return (await db.prepare('SELECT COUNT(*) AS n FROM usuario WHERE activo = 1').get()).n;
   },
 
   // Conteo de colaboradores por área (para el aforo por rol/área).
-  contarPorArea(sedeId = null) {
+  async contarPorArea(sedeId = null) {
     const where = sedeId ? 'WHERE u.sede_id = ?' : '';
     const sql = `
       SELECT area.nombre AS area, area.orden AS orden, COUNT(*) AS personas
@@ -62,17 +62,15 @@ export const Usuario = {
   },
 
   // --- CRUD ---
-  // all() para el listado de gestión: alias legibles que usa la vista.
-  all() {
+  async all() {
     return this.listar();
   },
-  find(id) {
+  async find(id) {
     return db.prepare('SELECT * FROM usuario WHERE id = ?').get(id);
   },
 
   // Colaboradores activos de una sede con TODAS las reglas de su jornada.
-  // Lo usa el motor de aforo.
-  paraProgramacion(sedeId) {
+  async paraProgramacion(sedeId) {
     return db.prepare(`
       SELECT  u.id, u.nombre, u.rol_id, u.patron_id,
               u.restriccion_tipo, u.restriccion_turno, u.es_nuevo,
@@ -88,7 +86,7 @@ export const Usuario = {
       ORDER BY area.orden, rol.nombre, u.nombre
     `).all(sedeId);
   },
-  create(d) {
+  async create(d) {
     return db.prepare(`
       INSERT INTO usuario (nombre, email, sede_id, rol_id, jornada_tipo_id, patron_id,
                            restriccion_tipo, restriccion_turno, restriccion_obs, es_nuevo, activo)
@@ -102,7 +100,7 @@ export const Usuario = {
       d.activo ? 1 : 0
     );
   },
-  update(id, d) {
+  async update(id, d) {
     return db.prepare(`
       UPDATE usuario SET nombre = ?, email = ?, sede_id = ?, rol_id = ?,
              jornada_tipo_id = ?, patron_id = ?, restriccion_tipo = ?,
@@ -117,7 +115,7 @@ export const Usuario = {
       d.activo ? 1 : 0, id
     );
   },
-  remove(id) {
+  async remove(id) {
     return db.prepare('DELETE FROM usuario WHERE id = ?').run(id);
   },
 };

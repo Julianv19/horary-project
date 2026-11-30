@@ -1,62 +1,46 @@
 // =====================================================================
-//  init.js  —  Crea la base de datos SQLite a partir de schema.sql + seed.sql
+//  init.js  —  Crea el esquema en Postgres (Neon) a partir de schema.sql + seed.sql
 //  Uso:
-//    node db/init.js            crea la BD si no existe y aplica schema + seed
-//    node db/init.js --reset    borra la BD existente y la recrea desde cero
+//    node db/init.js            aplica schema y, si no hay datos, el seed
+//    node db/init.js --reset    borra el esquema público y lo recrea desde cero
+//  Requiere DATABASE_URL en el entorno (.env).
 // =====================================================================
-
-import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, existsSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config as loadEnv } from 'dotenv';
-
-loadEnv();
+import db, { pool } from '../src/config/db.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const projectRoot = resolve(__dirname, '..');
-
-const dbPath = resolve(projectRoot, process.env.DB_PATH || './db/horary.sqlite');
 const reset = process.argv.includes('--reset');
-
 const schemaSql = readFileSync(resolve(__dirname, 'schema.sql'), 'utf8');
 const seedSql = readFileSync(resolve(__dirname, 'seed.sql'), 'utf8');
 
-if (reset && existsSync(dbPath)) {
-  rmSync(dbPath);
-  console.log(`🗑  Base de datos anterior eliminada: ${dbPath}`);
-}
-
-// Asegura que la carpeta destino exista
-mkdirSync(dirname(dbPath), { recursive: true });
-
-const yaExistia = existsSync(dbPath);
-const db = new DatabaseSync(dbPath);
-
 try {
-  db.exec('PRAGMA foreign_keys = ON;');
-  console.log('📐 Aplicando esquema (schema.sql)...');
-  db.exec(schemaSql);
+  if (reset) {
+    console.log('🗑  Borrando el esquema público...');
+    await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  }
 
-  // Solo sembramos si la tabla sede está vacía (evita duplicar datos)
-  const { total } = db.prepare('SELECT COUNT(*) AS total FROM sede').get();
+  console.log('📐 Aplicando esquema (schema.sql)...');
+  await db.exec(schemaSql);
+
+  const { total } = await db.prepare('SELECT COUNT(*) AS total FROM sede').get();
   if (total === 0) {
     console.log('🌱 Cargando datos de ejemplo (seed.sql)...');
-    db.exec(seedSql);
+    await db.exec(seedSql);
   } else {
     console.log('ℹ  La base ya contiene datos; se omite el seed.');
   }
 
-  // Pequeño resumen
   const resumen = {
-    sedes: db.prepare('SELECT COUNT(*) AS n FROM sede').get().n,
-    areas: db.prepare('SELECT COUNT(*) AS n FROM area').get().n,
-    roles: db.prepare('SELECT COUNT(*) AS n FROM rol').get().n,
-    jornadas: db.prepare('SELECT COUNT(*) AS n FROM jornada_tipo').get().n,
-    usuarios: db.prepare('SELECT COUNT(*) AS n FROM usuario').get().n,
+    sedes: (await db.prepare('SELECT COUNT(*) AS n FROM sede').get()).n,
+    areas: (await db.prepare('SELECT COUNT(*) AS n FROM area').get()).n,
+    roles: (await db.prepare('SELECT COUNT(*) AS n FROM rol').get()).n,
+    jornadas: (await db.prepare('SELECT COUNT(*) AS n FROM jornada_tipo').get()).n,
+    usuarios: (await db.prepare('SELECT COUNT(*) AS n FROM usuario').get()).n,
   };
-  console.log('✅ Base de datos lista:', yaExistia ? `(${dbPath})` : `(creada en ${dbPath})`);
+  console.log('✅ Base de datos lista.');
   console.table(resumen);
 } finally {
-  db.close();
+  await pool.end();
 }

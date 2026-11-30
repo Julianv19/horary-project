@@ -4,7 +4,7 @@ import db from '../config/db.js';
 export const TIPOS = ['INCAPACIDAD', 'LICENCIA', 'VACACIONES', 'PERMISO'];
 
 export const Ausencia = {
-  all() {
+  async all() {
     return db.prepare(`
       SELECT a.*, u.nombre AS usuario, sede.nombre AS sede, rol.nombre AS rol
       FROM ausencia a
@@ -15,11 +15,11 @@ export const Ausencia = {
     `).all();
   },
 
-  find(id) {
+  async find(id) {
     return db.prepare('SELECT * FROM ausencia WHERE id = ?').get(id);
   },
 
-  create(d) {
+  async create(d) {
     if (!TIPOS.includes(d.tipo)) throw new Error('Tipo de ausencia no válido.');
     if (!d.fecha_inicio || !d.fecha_fin) throw new Error('Fechas de inicio y fin son obligatorias.');
     if (d.fecha_fin < d.fecha_inicio) throw new Error('La fecha fin no puede ser anterior a la de inicio.');
@@ -28,12 +28,12 @@ export const Ausencia = {
     ).run(Number(d.usuario_id), d.tipo, d.fecha_inicio, d.fecha_fin, d.motivo?.trim() || null);
   },
 
-  remove(id) {
+  async remove(id) {
     return db.prepare('DELETE FROM ausencia WHERE id = ?').run(id);
   },
 
   // Ausencias de los colaboradores de una sede que se solapan con [ini, fin].
-  vigentesEnRango(sedeId, ini, fin) {
+  async vigentesEnRango(sedeId, ini, fin) {
     return db.prepare(`
       SELECT a.usuario_id, a.tipo, a.fecha_inicio, a.fecha_fin
       FROM ausencia a

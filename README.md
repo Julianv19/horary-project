@@ -35,12 +35,14 @@ por la API JSON en `/api` (sesión por cookie, mismo origen).
 ```bash
 cd backend
 npm install
-npm run db:init     # crea e inicializa la base de datos SQLite
-npm run dev         # servidor en http://localhost:3000
+cp .env.example .env   # pon tu DATABASE_URL de Neon (o un Postgres local)
+npm run db:init        # crea el esquema y siembra datos de ejemplo
+npm run dev            # servidor en http://localhost:3000
 ```
 
-Variables de entorno en `backend/.env` (ver `backend/.env.example`): `PORT`,
-`NODE_ENV`, `DB_PATH`, `SESSION_SECRET`.
+Variables de entorno en `backend/.env` (ver `backend/.env.example`):
+`DATABASE_URL` (Postgres/Neon, obligatorio), `SESSION_SECRET`, `CORS_ORIGIN`
+(solo en producción), `PORT`, `NODE_ENV`.
 
 ### Frontend (SPA)
 
@@ -64,5 +66,23 @@ cd backend && npm test      # pruebas unitarias del dominio (node:test)
 
 ## Stack
 
-- **Backend:** Node.js (ESM), Express, express-session, SQLite (`node:sqlite`).
+- **Backend:** Node.js (ESM), Express, express-session, PostgreSQL (`pg`).
 - **Frontend:** React, React Router, Vite.
+
+## Despliegue (Neon + Render + Cloudflare Pages)
+
+- **Base de datos — Neon:** crea un proyecto Postgres y copia su cadena de
+  conexión (`DATABASE_URL`).
+- **Backend — Render:** servicio web con `rootDir: backend` (ver `render.yaml`).
+  Build `npm install && npm run db:init`, start `npm start`. Variables:
+  `DATABASE_URL` (Neon), `SESSION_SECRET`, `CORS_ORIGIN` (la URL del frontend).
+  Render inyecta `PORT`.
+- **Frontend — Cloudflare Pages:** raíz `frontend`, build `npm run build`,
+  salida `dist`. Variable `VITE_API_URL` = URL del backend en Render.
+
+Como el frontend y el backend quedan en dominios distintos, la sesión viaja en
+una cookie `SameSite=None; Secure` y el backend habilita CORS con credenciales
+para `CORS_ORIGIN`.
+
+> Nota: el plan gratuito de Render duerme el servicio tras inactividad; la
+> primera petición tras el reposo puede tardar ~30 s.

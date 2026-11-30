@@ -6,8 +6,9 @@ loadEnv();
 export const env = {
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  dbPath: process.env.DB_PATH || './db/horary.sqlite',
+  databaseUrl: process.env.DATABASE_URL, // Postgres (Neon). Requerido.
   sessionSecret: process.env.SESSION_SECRET || 'dev-secret',
+  corsOrigin: process.env.CORS_ORIGIN, // origen del frontend (Cloudflare Pages) en producción
 };
 
 export const isDev = env.nodeEnv !== 'production';

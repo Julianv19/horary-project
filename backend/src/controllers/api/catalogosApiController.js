@@ -14,31 +14,31 @@ import { DIAS } from '../../lib/fechas.js';
 // Factoría: convierte un modelo (all/find/create/update/remove) en handlers HTTP.
 function makeResource(model) {
   return {
-    list: (req, res) => res.json(model.all()),
-    get: (req, res) => {
-      const row = model.find(req.params.id);
+    list: async (req, res) => res.json(await model.all()),
+    get: async (req, res) => {
+      const row = await model.find(req.params.id);
       if (!row) return res.status(404).json({ error: 'No existe el registro.' });
       res.json(row);
     },
-    create: (req, res) => {
+    create: async (req, res) => {
       try {
-        const r = model.create(req.body);
+        const r = await model.create(req.body);
         res.status(201).json({ id: r.lastInsertRowid });
       } catch (e) {
         res.status(400).json({ error: e.message });
       }
     },
-    update: (req, res) => {
+    update: async (req, res) => {
       try {
-        model.update(req.params.id, req.body);
+        await model.update(req.params.id, req.body);
         res.json({ ok: true });
       } catch (e) {
         res.status(400).json({ error: e.message });
       }
     },
-    remove: (req, res) => {
+    remove: async (req, res) => {
       try {
-        model.remove(req.params.id);
+        await model.remove(req.params.id);
         res.json({ ok: true });
       } catch {
         res.status(409).json({ error: 'No se puede eliminar: tiene registros asociados.' });
@@ -57,12 +57,12 @@ export const catalogos = {
 };
 
 // Opciones compartidas para los <select> de los formularios.
-export function opciones(req, res) {
+export async function opciones(req, res) {
   res.json({
-    areas: Area.all().map((a) => ({ value: a.id, label: a.nombre })),
-    sedes: Sede.activas().map((s) => ({ value: s.id, label: s.nombre })),
-    roles: Rol.all().map((r) => ({ value: r.id, label: `${r.area} · ${r.nombre}` })),
-    usuarios: Usuario.listar().map((u) => ({ value: u.id, label: `${u.nombre} · ${u.rol}` })),
+    areas: (await Area.all()).map((a) => ({ value: a.id, label: a.nombre })),
+    sedes: (await Sede.activas()).map((s) => ({ value: s.id, label: s.nombre })),
+    roles: (await Rol.all()).map((r) => ({ value: r.id, label: `${r.area} · ${r.nombre}` })),
+    usuarios: (await Usuario.listar()).map((u) => ({ value: u.id, label: `${u.nombre} · ${u.rol}` })),
     dias: DIAS.map((d, i) => ({ value: i, label: d })),
     prioridades: PRIORIDADES.map((p) => ({ value: p, label: p })),
   });

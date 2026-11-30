@@ -2,7 +2,7 @@
 import db from '../config/db.js';
 
 export const Contingencia = {
-  all(sedeId = null) {
+  async all(sedeId = null) {
     const base = `
       SELECT c.*, u.nombre AS usuario, rep.nombre AS reemplazo, sede.nombre AS sede
       FROM contingencia c
@@ -13,20 +13,20 @@ export const Contingencia = {
     if (sedeId) return db.prepare(base + ' WHERE c.sede_id = ? ORDER BY c.creado_en DESC').all(sedeId);
     return db.prepare(base + ' ORDER BY c.creado_en DESC').all();
   },
-  find(id) { return db.prepare('SELECT * FROM contingencia WHERE id = ?').get(id); },
-  create(d) {
+  async find(id) { return db.prepare('SELECT * FROM contingencia WHERE id = ?').get(id); },
+  async create(d) {
     return db.prepare(
       'INSERT INTO contingencia (sede_id, usuario_id, fecha, fecha_fin, motivo, obs) VALUES (?, ?, ?, ?, ?, ?)'
     ).run(Number(d.sede_id), Number(d.usuario_id), d.fecha, d.fecha_fin || null, d.motivo?.trim() || null, d.obs?.trim() || null);
   },
-  setEstado(id, estado, reemplazoId = null) {
+  async setEstado(id, estado, reemplazoId = null) {
     return db.prepare('UPDATE contingencia SET estado = ?, reemplazo_id = ? WHERE id = ?').run(estado, reemplazoId, id);
   },
-  remove(id) { return db.prepare('DELETE FROM contingencia WHERE id = ?').run(id); },
+  async remove(id) { return db.prepare('DELETE FROM contingencia WHERE id = ?').run(id); },
 };
 
 export const Historial = {
-  add(h) {
+  async add(h) {
     return db.prepare(`
       INSERT INTO historial_cambio
         (programacion_id, contingencia_id, usuario_afectado_id, reemplazo_id, responsable, motivo, turno_anterior, turno_nuevo)
@@ -34,7 +34,7 @@ export const Historial = {
     `).run(h.programacion_id || null, h.contingencia_id || null, h.usuario_afectado_id || null,
       h.reemplazo_id || null, h.responsable || null, h.motivo || null, h.turno_anterior || null, h.turno_nuevo || null);
   },
-  all() {
+  async all() {
     return db.prepare(`
       SELECT hc.*, ua.nombre AS afectado, rep.nombre AS reemplazo
       FROM historial_cambio hc
@@ -46,17 +46,19 @@ export const Historial = {
 };
 
 export const Snapshot = {
-  existe(programacionId) {
-    return !!db.prepare('SELECT 1 FROM turno_original WHERE programacion_id = ? LIMIT 1').get(programacionId);
+  async existe(programacionId) {
+    return !!(await db.prepare('SELECT 1 FROM turno_original WHERE programacion_id = ? LIMIT 1').get(programacionId));
   },
   // Guarda el horario ORIGINAL (una sola vez por semana).
-  guardar(programacionId) {
-    if (this.existe(programacionId)) return;
-    const turnos = db.prepare('SELECT usuario_id, fecha, hora_inicio, hora_fin FROM turno WHERE programacion_id = ?').all(programacionId);
-    const ins = db.prepare('INSERT INTO turno_original (programacion_id, usuario_id, fecha, hora_inicio, hora_fin) VALUES (?, ?, ?, ?, ?)');
-    for (const t of turnos) ins.run(programacionId, t.usuario_id, t.fecha, t.hora_inicio, t.hora_fin);
+  async guardar(programacionId) {
+    if (await this.existe(programacionId)) return;
+    const turnos = await db.prepare('SELECT usuario_id, fecha, hora_inicio, hora_fin FROM turno WHERE programacion_id = ?').all(programacionId);
+    for (const t of turnos) {
+      await db.prepare('INSERT INTO turno_original (programacion_id, usuario_id, fecha, hora_inicio, hora_fin) VALUES (?, ?, ?, ?, ?)')
+        .run(programacionId, t.usuario_id, t.fecha, t.hora_inicio, t.hora_fin);
+    }
   },
-  original(programacionId) {
+  async original(programacionId) {
     return db.prepare(`
       SELECT o.*, u.nombre AS usuario FROM turno_original o
       JOIN usuario u ON u.id = o.usuario_id

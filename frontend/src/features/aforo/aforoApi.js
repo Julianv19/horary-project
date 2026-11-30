@@ -1,7 +1,7 @@
 // =====================================================================
 //  aforoApi — llamadas a la API del motor de aforo (horario semanal)
 // =====================================================================
-import api from '../../shared/services/apiClient.js';
+import api, { API_BASE } from '../../shared/services/apiClient.js';
 
 function qs(params) {
   const pairs = Object.entries(params)
@@ -15,7 +15,7 @@ export const aforoApi = {
   reporte: (sedeId, semana) => api.get(`/aforo/reporte${qs({ sede: sedeId, semana })}`),
   generar: (body) => api.post('/aforo/generar', body),
   publicar: (body) => api.post('/aforo/publicar', body),
-  exportUrl: (sedeId, semana) => `/api/aforo/export.csv${qs({ sede: sedeId, semana })}`,
+  exportUrl: (sedeId, semana) => `${API_BASE}/aforo/export.csv${qs({ sede: sedeId, semana })}`,
 };
 
 export default aforoApi;

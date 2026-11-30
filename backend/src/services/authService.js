@@ -4,7 +4,7 @@
 import Cuenta from '../models/cuenta.js';
 
 export const authService = {
-  autenticar(username, password) {
+  async autenticar(username, password) {
     return Cuenta.autenticar(username, password);
   },
 };
