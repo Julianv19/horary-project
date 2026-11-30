@@ -10,6 +10,7 @@ import * as aforoApi from '../controllers/api/aforoApiController.js';
 import * as sugerenciasApi from '../controllers/api/sugerenciasApiController.js';
 import * as descansosApi from '../controllers/api/descansosApiController.js';
 import * as incapacidadesApi from '../controllers/api/incapacidadesApiController.js';
+import * as coberturaApi from '../controllers/api/coberturaApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -67,6 +68,11 @@ api.get('/incapacidades', requireAdmin, incapacidadesApi.list);
 api.post('/incapacidades/aplicar', requireAdmin, incapacidadesApi.aplicar);
 api.post('/incapacidades', requireAdmin, incapacidadesApi.create);
 api.delete('/incapacidades/:id', requireAdmin, incapacidadesApi.remove);
+
+// --- Cobertura requerida (rejilla por sede/día) ---
+api.get('/cobertura', requireAdmin, coberturaApi.editor);
+api.post('/cobertura/copiar', requireAdmin, coberturaApi.copiar);
+api.post('/cobertura', requireAdmin, coberturaApi.guardar);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
