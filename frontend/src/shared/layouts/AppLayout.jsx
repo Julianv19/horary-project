@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: '/sugerencias', label: 'Sugerencias' },
   { to: '/descansos', label: 'Descansos' },
   { to: '/incapacidades', label: 'Incapacidades' },
+  { to: '/contingencias', label: 'Contingencias' },
   { to: '/inducciones', label: 'Inducciones' },
   { to: '/demanda', label: 'Demanda' },
   { to: '/sedes', label: 'Sedes' },

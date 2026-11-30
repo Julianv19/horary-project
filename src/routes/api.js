@@ -11,6 +11,7 @@ import * as sugerenciasApi from '../controllers/api/sugerenciasApiController.js'
 import * as descansosApi from '../controllers/api/descansosApiController.js';
 import * as incapacidadesApi from '../controllers/api/incapacidadesApiController.js';
 import * as coberturaApi from '../controllers/api/coberturaApiController.js';
+import * as contingenciasApi from '../controllers/api/contingenciasApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -73,6 +74,15 @@ api.delete('/incapacidades/:id', requireAdmin, incapacidadesApi.remove);
 api.get('/cobertura', requireAdmin, coberturaApi.editor);
 api.post('/cobertura/copiar', requireAdmin, coberturaApi.copiar);
 api.post('/cobertura', requireAdmin, coberturaApi.guardar);
+
+// --- Contingencias operativas ---  (rutas fijas antes de /:id)
+api.get('/contingencias/opciones', requireAdmin, contingenciasApi.opciones);
+api.get('/contingencias/historial', requireAdmin, contingenciasApi.historial);
+api.get('/contingencias', requireAdmin, contingenciasApi.list);
+api.post('/contingencias', requireAdmin, contingenciasApi.create);
+api.get('/contingencias/:id', requireAdmin, contingenciasApi.detalle);
+api.post('/contingencias/:id/aplicar', requireAdmin, contingenciasApi.aplicar);
+api.post('/contingencias/:id/sin-reemplazo', requireAdmin, contingenciasApi.sinReemplazo);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
