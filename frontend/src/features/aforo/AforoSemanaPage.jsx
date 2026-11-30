@@ -117,11 +117,22 @@ function AreaBloque({ area, horas }) {
           <th className="grid__rowhead grid__rowhead--colab">
             <span className="swatch" style={{ background: c.rol_color || '#ccc' }} /> {c.nombre}
           </th>
-          {horas.map((h) => (
-            <td key={h} className={c.marcas[h] ? 'cell cell--on' : 'cell'}>
-              {c.marcas[h] ? '•' : ''}
-            </td>
-          ))}
+          {horas.map((h) => {
+            const m = c.marcas[h];
+            return (
+              <td key={h} className="cell">
+                {m > 0 && (
+                  <span
+                    className={`hcell ${m === 0.5 ? 'hcell--half' : ''}`}
+                    style={{ '--rol': c.rol_color || '#888' }}
+                    title={m === 0.5 ? 'Media hora' : 'Hora completa'}
+                  >
+                    {m === 0.5 ? '0.5' : '1'}
+                  </span>
+                )}
+              </td>
+            );
+          })}
           <td>{c.totalHoras}</td>
         </tr>
       ))}

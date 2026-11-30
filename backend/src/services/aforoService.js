@@ -373,11 +373,17 @@ export function reporte(sedeId, semanaInicio) {
       for (let h = ini; h < fin; h++) asignado[dia][colRolId][h] = (asignado[dia][colRolId][h] || 0) + 1;
     }
 
-    // Detalle por colaborador: horas marcadas y segmentos del día.
+    // Detalle por colaborador: cobertura fraccionada por hora, segmentos y total.
     (detalleDia[dia] ??= new Map());
-    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), seg: [], dur: 0 });
+    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), cob: {}, seg: [], dur: 0 });
     const det = detalleDia[dia].get(t.usuario_id);
-    for (let h = ini; h < fin; h++) det.horas.add(h);
+    const fIni = horaANumero(t.hora_inicio);
+    const fFin = horaANumero(t.hora_fin);
+    for (let h = ini; h < fin; h++) {
+      det.horas.add(h);
+      const solape = Math.max(0, Math.min(fFin, h + 1) - Math.max(fIni, h)); // fracción de la hora cubierta
+      det.cob[h] = Math.min(1, (det.cob[h] || 0) + solape);
+    }
     det.seg.push(`${t.hora_inicio}–${t.hora_fin}`);
     det.dur = Math.round((det.dur + horas) * 10) / 10;
   }
@@ -545,7 +551,7 @@ export function reporte(sedeId, semanaInicio) {
       if (!c) continue;
       if (!areasMap.has(c.area)) areasMap.set(c.area, { area: c.area, orden: c.area_orden, colaboradores: [] });
       const marcas = {};
-      for (const h of horasGlobal) marcas[h] = info.horas.has(h);
+      for (const h of horasGlobal) marcas[h] = Math.round((info.cob?.[h] || 0) * 2) / 2; // 0, 0.5 o 1
       areasMap.get(c.area).colaboradores.push({
         nombre: c.nombre, rol_color: c.color, esDescanso: false, ausente: null,
         marcas, totalHoras: info.dur,
@@ -554,7 +560,7 @@ export function reporte(sedeId, semanaInicio) {
     const areas = [...areasMap.values()].sort((a, b) => a.orden - b.orden).map((g) => {
       g.colaboradores.sort((a, b) => a.nombre.localeCompare(b.nombre));
       const totalesHora = {};
-      for (const h of horasGlobal) totalesHora[h] = g.colaboradores.reduce((s, c) => s + (c.marcas[h] ? 1 : 0), 0);
+      for (const h of horasGlobal) totalesHora[h] = Math.round(g.colaboradores.reduce((s, c) => s + (c.marcas[h] || 0), 0) * 2) / 2;
       const totalHorasArea = g.colaboradores.reduce((s, c) => s + c.totalHoras, 0);
       return { area: g.area, colaboradores: g.colaboradores, totalesHora, totalHorasArea: Math.round(totalHorasArea * 10) / 10 };
     });
