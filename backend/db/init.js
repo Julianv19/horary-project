@@ -32,6 +32,24 @@ try {
     console.log('ℹ  La base ya contiene datos; se omite el seed.');
   }
 
+  // Cuentas de acceso (idempotente): admin + una por colaborador.
+  console.log('🔑 Sembrando cuentas de acceso...');
+  const { hashPassword } = await import('../src/lib/password.js');
+  const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'user';
+  const insCuenta = (username, hash, esAdmin, usuarioId, nombre) =>
+    db.prepare(
+      'INSERT INTO cuenta (username, password_hash, es_admin, usuario_id, nombre) VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING'
+    ).run(username, hash, esAdmin, usuarioId, nombre);
+
+  await insCuenta('admin', hashPassword('admin123'), 1, null, 'Administrador');
+  const sinCuenta = await db.prepare(
+    'SELECT u.id, u.nombre FROM usuario u WHERE u.id NOT IN (SELECT usuario_id FROM cuenta WHERE usuario_id IS NOT NULL)'
+  ).all();
+  for (const u of sinCuenta) {
+    await insCuenta(`${slug(u.nombre.split(' ')[0])}.${u.id}`, hashPassword('clave123'), 0, u.id, u.nombre);
+  }
+
   const resumen = {
     sedes: (await db.prepare('SELECT COUNT(*) AS n FROM sede').get()).n,
     areas: (await db.prepare('SELECT COUNT(*) AS n FROM area').get()).n,
