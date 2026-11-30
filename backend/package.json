@@ -1,0 +1,31 @@
+{
+  "name": "frisby-backend",
+  "version": "0.1.0",
+  "description": "API JSON (Node + Express + SQLite) para la aplicación de horarios y aforo FRISBY. Sirve al SPA React de frontend/.",
+  "type": "module",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js",
+    "db:init": "node db/init.js",
+    "db:reset": "node db/init.js --reset",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "horarios",
+    "aforo",
+    "restaurante",
+    "api",
+    "express"
+  ],
+  "author": "Julianv19",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.19.0"
+  }
+}
