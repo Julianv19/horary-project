@@ -15,6 +15,8 @@ import ContingenciasPage from '../features/contingencias/ContingenciasPage.jsx';
 import ContingenciaDetallePage from '../features/contingencias/ContingenciaDetallePage.jsx';
 import HistorialPage from '../features/contingencias/HistorialPage.jsx';
 import RestriccionesPage from '../features/restricciones/RestriccionesPage.jsx';
+import PatronesPage from '../features/patrones/PatronesPage.jsx';
+import PatronEditPage from '../features/patrones/PatronEditPage.jsx';
 import CrudList from '../shared/components/CrudList.jsx';
 import CrudForm from '../shared/components/CrudForm.jsx';
 import { CATALOGOS } from '../features/catalogos/catalogosConfig.jsx';
@@ -45,6 +47,8 @@ export default function App() {
         <Route path="/contingencias" element={<ContingenciasPage />} />
         <Route path="/contingencias/historial" element={<HistorialPage />} />
         <Route path="/contingencias/:id" element={<ContingenciaDetallePage />} />
+        <Route path="/patrones" element={<PatronesPage />} />
+        <Route path="/patrones/:id/editar" element={<PatronEditPage />} />
 
         {CATALOGOS.flatMap((cfg) => [
           <Route key={cfg.base} path={cfg.base} element={<CrudList config={cfg} />} />,

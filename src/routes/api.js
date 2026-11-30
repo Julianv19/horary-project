@@ -13,6 +13,7 @@ import * as incapacidadesApi from '../controllers/api/incapacidadesApiController
 import * as coberturaApi from '../controllers/api/coberturaApiController.js';
 import * as contingenciasApi from '../controllers/api/contingenciasApiController.js';
 import * as restriccionesApi from '../controllers/api/restriccionesApiController.js';
+import * as patronesApi from '../controllers/api/patronesApiController.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -91,6 +92,16 @@ api.post('/contingencias', requireAdmin, contingenciasApi.create);
 api.get('/contingencias/:id', requireAdmin, contingenciasApi.detalle);
 api.post('/contingencias/:id/aplicar', requireAdmin, contingenciasApi.aplicar);
 api.post('/contingencias/:id/sin-reemplazo', requireAdmin, contingenciasApi.sinReemplazo);
+
+// --- Patrones de turnos ---  (/opciones antes de /:id)
+api.get('/patrones/opciones', requireAdmin, patronesApi.opciones);
+api.get('/patrones', requireAdmin, patronesApi.list);
+api.post('/patrones', requireAdmin, patronesApi.create);
+api.get('/patrones/:id', requireAdmin, patronesApi.get);
+api.put('/patrones/:id', requireAdmin, patronesApi.update);
+api.delete('/patrones/:id', requireAdmin, patronesApi.remove);
+api.post('/patrones/:id/turnos', requireAdmin, patronesApi.addTurno);
+api.delete('/patrones/:id/turnos/:tid', requireAdmin, patronesApi.removeTurno);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
