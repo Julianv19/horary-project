@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mejorVentana } from '../src/services/aforoService.js';
+
+// Sin demanda por hora, los colaboradores de un mismo rol deben escalonarse:
+// pares abren (desde la apertura) e impares cierran (desde el final).
+test('mejorVentana escalona open/close cuando no hay demanda', () => {
+  const open = 10, close = 22, L = 6, rem = {};
+  assert.equal(mejorVentana(open, close, L, rem, 0).start, 10); // abre
+  assert.equal(mejorVentana(open, close, L, rem, 1).start, 16); // cierra (close - L)
+  assert.equal(mejorVentana(open, close, L, rem, 2).start, 11);
+  assert.equal(mejorVentana(open, close, L, rem, 3).start, 15);
+});
+
+// La demanda por hora manda por encima del escalonado.
+test('mejorVentana prioriza la demanda sobre el escalonado', () => {
+  const rem = { 18: 5, 19: 5, 20: 5 }; // demanda fuerte en la tarde
+  const s = mejorVentana(10, 22, 6, rem, 0).start; // nth par querría abrir, pero la demanda está en la tarde
+  assert.ok(s >= 15, `la ventana debería cubrir la demanda de la tarde, dio ${s}`);
+});

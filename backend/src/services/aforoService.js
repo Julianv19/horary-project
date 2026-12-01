@@ -94,16 +94,25 @@ function mapaDiasPorRango(rows, fechas) {
   return m;
 }
 
-// Mejor ventana contigua de longitud L que cubre más demanda pendiente.
-function mejorVentana(open, close, L, remHora) {
-  let best = { start: open, score: -1 };
+// Mejor ventana contigua de longitud L. Primero cubre la demanda pendiente; a
+// igualdad de demanda escalona por `nth` (orden del colaborador en su rol ese
+// día): los pares abren desde la apertura y los impares cierran desde el final,
+// para que entre todos se cubra la franja completa hasta el cierre.
+export function mejorVentana(open, close, L, remHora, nth = 0) {
+  const lastStart = Math.max(open, close - L);
+  const ideal = nth % 2 === 0
+    ? Math.min(lastStart, open + Math.floor(nth / 2))
+    : Math.max(open, lastStart - Math.floor(nth / 2));
+  let best = { start: open, score: -1, dist: Infinity };
   for (let s = open; s <= close - L; s++) {
     let score = 0;
     for (let h = s; h < s + L; h++) score += Math.max(0, remHora[h] || 0);
-    if (score > best.score) best = { start: s, score };
+    const dist = Math.abs(s - ideal);
+    if (score > best.score || (score === best.score && dist < best.dist)) {
+      best = { start: s, score, dist };
+    }
   }
-  if (best.score < 0) best = { start: open, score: 0 };
-  return best;
+  return best.score < 0 ? { start: open } : best;
 }
 
 // ---- Generación -----------------------------------------------------
@@ -281,6 +290,8 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       for (let h = ini; h < fin; h++) if (rem[rolId][h] > 0) rem[rolId][h] -= 1;
     };
 
+    const nthPorRol = {}; // nº de colaboradores ya colocados por rol ese día (para escalonar)
+
     for (const p of plan) {
       if (!p.trabaja.has(dia)) continue;
 
@@ -304,7 +315,8 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       wClose = Math.min(wClose, ev.ventana[1]);
       const L = Math.min(p.target, Math.max(0, wClose - wOpen));
       if (L <= 0) continue;
-      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {});
+      const nth = (nthPorRol[p.c.rol_id] = (nthPorRol[p.c.rol_id] ?? 0) + 1) - 1;
+      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth);
       turnos.push({
         usuario_id: p.c.id, fecha: fechas[dia],
         hora_inicio: numeroAHora(start), hora_fin: numeroAHora(start + L), orden: 0,
