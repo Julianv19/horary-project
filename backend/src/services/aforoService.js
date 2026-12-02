@@ -334,7 +334,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
   // Persistir
   const prog = await Programacion.findOrCreate(sedeId, semanaInicio);
   await Programacion.limpiarTurnos(prog.id);
-  for (const t of turnos) await Programacion.insertarTurno({ ...t, programacion_id: prog.id });
+  await Programacion.insertarTurnos(prog.id, turnos);
 
   return { programacion: prog, totalTurnos: turnos.length };
 }
