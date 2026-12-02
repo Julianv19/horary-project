@@ -35,15 +35,48 @@ export function fechasSemana(lunesStr) {
   return Array.from({ length: 7 }, (_, i) => toYMD(addDays(base, i)));
 }
 
-// Festivos (YYYY-MM-DD) para la regla "el personal de fin de semana trabaja
-// también el lunes si es festivo". Completa con los festivos de Colombia; los de
-// Ley Emiliani y Semana Santa que caen en lunes son los que activan la regla.
-// shortcut: lista manual, actualizar cada año.
-export const FESTIVOS = new Set([
-  '2026-01-01', '2026-05-01', '2026-07-20', '2026-08-07', '2026-12-08', '2026-12-25',
-  '2027-01-01', '2027-05-01', '2027-07-20', '2027-08-07', '2027-12-08', '2027-12-25',
-]);
-export const esFestivo = (ymd) => FESTIVOS.has(ymd);
+// Festivos de Colombia, calculados (no hace falta mantener listas por año).
+// Fijos + Ley Emiliani (se trasladan al lunes siguiente) + Semana Santa.
+function domingoPascua(anio) {
+  // Algoritmo de Meeus/Butcher (calendario gregoriano).
+  const a = anio % 19, b = Math.floor(anio / 100), c = anio % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(anio, mes - 1, dia));
+}
+const sigLunes = (date) => addDays(date, (1 - date.getUTCDay() + 7) % 7); // ese día si ya es lunes
+
+function festivosDe(anio) {
+  const out = new Set();
+  const add = (date) => out.add(toYMD(date));
+  const fijo = (mes, dia) => add(new Date(Date.UTC(anio, mes - 1, dia)));
+  const emiliani = (mes, dia) => add(sigLunes(new Date(Date.UTC(anio, mes - 1, dia))));
+
+  fijo(1, 1); fijo(5, 1); fijo(7, 20); fijo(8, 7); fijo(12, 8); fijo(12, 25);
+  emiliani(1, 6); emiliani(3, 19); emiliani(6, 29); emiliani(8, 15);
+  emiliani(10, 12); emiliani(11, 1); emiliani(11, 11);
+
+  const p = domingoPascua(anio);
+  add(addDays(p, -3));           // Jueves Santo
+  add(addDays(p, -2));           // Viernes Santo
+  add(sigLunes(addDays(p, 39))); // Ascensión del Señor
+  add(sigLunes(addDays(p, 60))); // Corpus Christi
+  add(sigLunes(addDays(p, 68))); // Sagrado Corazón
+  return out;
+}
+
+const cachePorAnio = new Map();
+export function esFestivo(ymd) {
+  const anio = Number(ymd.slice(0, 4));
+  if (!cachePorAnio.has(anio)) cachePorAnio.set(anio, festivosDe(anio));
+  return cachePorAnio.get(anio).has(ymd);
+}
 
 // '10:00' -> 10 ; '21:30' -> 21.5
 export function horaANumero(hhmm) {

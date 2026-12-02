@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mejorVentana, diasPermitidos } from '../src/services/aforoService.js';
+import { esFestivo } from '../src/lib/fechas.js';
+
+test('esFestivo: festivos de Colombia (fijos, Ley Emiliani y Semana Santa)', () => {
+  assert.ok(esFestivo('2026-01-01'));   // Año Nuevo (fijo)
+  assert.ok(esFestivo('2026-01-12'));   // Reyes, trasladado al lunes
+  assert.ok(esFestivo('2026-04-03'));   // Viernes Santo
+  assert.ok(esFestivo('2027-03-26'));   // Viernes Santo 2027
+  assert.ok(!esFestivo('2026-01-02'));  // día normal
+});
 
 test('diasPermitidos: fin de semana = Mié, Vie, Sáb, Dom (+ Lunes si festivo)', () => {
   assert.deepEqual(diasPermitidos({ dias_trabajo: 2 }), [2, 4, 5, 6]);
