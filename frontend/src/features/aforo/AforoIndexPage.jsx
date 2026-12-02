@@ -9,6 +9,7 @@ import Alert from '../../shared/components/Alert.jsx';
 import Spinner from '../../shared/components/Spinner.jsx';
 import Button from '../../shared/components/Button.jsx';
 import EstadoBadge from '../../shared/components/Badge.jsx';
+import PreGenerarModal from './PreGenerarModal.jsx';
 
 export default function AforoIndexPage() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export default function AforoIndexPage() {
   const [rotarDomingos, setRotarDomingos] = useState(false);
   const [error, setError] = useState('');
   const [generando, setGenerando] = useState(false);
+  const [mostrarPrevio, setMostrarPrevio] = useState(false);
 
   const cargar = (sede, sem) => {
     aforoApi
@@ -39,8 +41,14 @@ export default function AforoIndexPage() {
     cargar(value, semana);
   };
 
-  const generar = async (e) => {
+  // El botón "Generar" abre primero la revisión de demanda y descansos.
+  const abrirPrevio = (e) => {
     e.preventDefault();
+    setError('');
+    if (sedeId) setMostrarPrevio(true);
+  };
+
+  const generar = async () => {
     setError('');
     setGenerando(true);
     try {
@@ -49,6 +57,7 @@ export default function AforoIndexPage() {
     } catch (err) {
       setError(err.message);
       setGenerando(false);
+      setMostrarPrevio(false);
     }
   };
 
@@ -68,7 +77,7 @@ export default function AforoIndexPage() {
 
       <section className="card">
         <h2>Generar semana</h2>
-        <form className="form" onSubmit={generar}>
+        <form className="form" onSubmit={abrirPrevio}>
           <div className="form__row">
             <label className="field">
               <span>Sede</span>
@@ -138,6 +147,16 @@ export default function AforoIndexPage() {
           </table>
         )}
       </section>
+
+      {mostrarPrevio && (
+        <PreGenerarModal
+          sedeId={sedeId}
+          semana={semana}
+          generando={generando}
+          onCancel={() => setMostrarPrevio(false)}
+          onConfirm={generar}
+        />
+      )}
     </div>
   );
 }

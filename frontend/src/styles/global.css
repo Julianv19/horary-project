@@ -378,10 +378,21 @@ a.btn { text-decoration: none; }
 .dialog {
   background: var(--color-surface); border-radius: var(--radius);
   box-shadow: var(--shadow-lg); max-width: 420px; width: 100%; padding: var(--space-5);
+  max-height: 88vh; overflow-y: auto;
 }
+.dialog--wide { max-width: 640px; }
 .dialog__title { margin: 0 0 var(--space-2); }
 .dialog__msg { margin: 0 0 var(--space-4); color: var(--color-muted); }
 .dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
+
+/* --- Revisión previa a generar (demanda + descansos) --- */
+.pre-sec { margin: var(--space-4) 0; }
+.pre-sec h4 { margin: 0 0 0.2rem; }
+.pre-sec .muted { margin: 0 0 var(--space-2); }
+.pre-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.pre-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: var(--color-bg); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.88rem; }
+.pre-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pre-form select, .pre-form input { padding: 0.4rem 0.5rem; border: 1px solid var(--color-border); border-radius: 8px; font: inherit; background: var(--color-surface); color: var(--color-ink); }
 
 /* ---- Detalle de aforo: celda por hora con color de rol y fracción (1 / 0.5) ---- */
 .hcell {

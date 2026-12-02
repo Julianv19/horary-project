@@ -16,8 +16,8 @@ export async function opciones(req, res) {
 
 export async function create(req, res) {
   try {
-    await descansoService.crear(req.body);
-    res.status(201).json({ ok: true });
+    const r = await descansoService.crear(req.body);
+    res.status(201).json({ ok: true, id: r.lastInsertRowid });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
