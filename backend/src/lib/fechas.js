@@ -35,6 +35,16 @@ export function fechasSemana(lunesStr) {
   return Array.from({ length: 7 }, (_, i) => toYMD(addDays(base, i)));
 }
 
+// Festivos (YYYY-MM-DD) para la regla "el personal de fin de semana trabaja
+// también el lunes si es festivo". Completa con los festivos de Colombia; los de
+// Ley Emiliani y Semana Santa que caen en lunes son los que activan la regla.
+// shortcut: lista manual, actualizar cada año.
+export const FESTIVOS = new Set([
+  '2026-01-01', '2026-05-01', '2026-07-20', '2026-08-07', '2026-12-08', '2026-12-25',
+  '2027-01-01', '2027-05-01', '2027-07-20', '2027-08-07', '2027-12-08', '2027-12-25',
+]);
+export const esFestivo = (ymd) => FESTIVOS.has(ymd);
+
 // '10:00' -> 10 ; '21:30' -> 21.5
 export function horaANumero(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);

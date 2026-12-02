@@ -282,6 +282,12 @@ a.btn { text-decoration: none; }
   }
 
   .rol-row { grid-template-columns: 1fr; }
+
+  /* Cuadrícula de horario en móvil: compacta y con la columna de nombre acotada
+     para que se vean nombres Y horas (el resto se ve deslizando en horizontal). */
+  .grid th, .grid td { padding: 0.18rem 0.28rem; font-size: 0.72rem; }
+  .grid .grid__rowhead { min-width: 94px; max-width: 128px; white-space: normal; line-height: 1.15; }
+  .hcell { min-width: 20px; height: 18px; }
 }
 
 /* =====================================================================
@@ -315,7 +321,7 @@ a.btn { text-decoration: none; }
 .grid { border-collapse: collapse; font-size: 0.82rem; min-width: 100%; }
 .grid th, .grid td { border: 1px solid var(--color-border); padding: 0.28rem 0.45rem; text-align: center; white-space: nowrap; }
 .grid thead th { background: var(--color-bg); font-weight: 600; }
-.grid__rowhead { text-align: left; background: var(--color-bg); font-weight: 600; position: sticky; left: 0; z-index: 1; }
+.grid .grid__rowhead { text-align: left; background: var(--color-bg); font-weight: 600; position: sticky; left: 0; z-index: 1; }
 .grid__rowhead--colab { font-weight: 500; }
 .grid .cell--ok { background: #e6f6ec; }
 .grid .cell--under { background: #fdecef; color: #c01933; font-weight: 600; }

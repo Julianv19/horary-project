@@ -20,7 +20,7 @@ import Sugerencia from '../models/sugerencia.js';
 import Restriccion from '../models/restriccion.js';
 import Demanda from '../models/demanda.js';
 import Induccion from '../models/induccion.js';
-import { fechasSemana, horaANumero, numeroAHora, DIAS, parseYMD } from '../lib/fechas.js';
+import { fechasSemana, horaANumero, numeroAHora, DIAS, parseYMD, esFestivo } from '../lib/fechas.js';
 import { turnoEfectivo, ventanaTurno, etiquetaTipo, PM_SPLIT, evaluarRestricciones } from '../lib/restricciones.js';
 
 // Roles administrativos que deben repartirse mañana / tarde-noche.
@@ -65,10 +65,13 @@ function horasObjetivoDia(j) {
 }
 
 // Días en que el tipo de jornada puede trabajar (0=Lun..6=Dom).
-function diasPermitidos(j) {
+// Fin de semana = Mié, Vie, Sáb, Dom (+ Lunes si esa semana arranca en festivo).
+export function diasPermitidos(j, lunesFestivo = false) {
   const dias = j.dias_trabajo || 6;
-  if (dias <= 2) return [5, 6];        // fin de semana: Sáb, Dom
-  if (dias === 3) return [4, 5, 6];    // Vie, Sáb, Dom
+  if (dias <= 3) {
+    const base = [2, 4, 5, 6];         // Miércoles, Viernes, Sábado, Domingo
+    return lunesFestivo ? [0, ...base] : base;
+  }
   return [0, 1, 2, 3, 4, 5, 6];
 }
 
@@ -131,6 +134,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
   const cobertura = await Cobertura.mapaPorSede(sedeId); // [dia][hora][rol_id]
   const horarios = await Horario.mapaPorSede(sedeId);    // [dia]={apertura,cierre}
   const fechas = fechasSemana(semanaInicio);
+  const lunesFestivo = esFestivo(fechas[0]); // el personal de finde también trabaja ese lunes
 
   // Demanda operativa (refuerzo por franja/rol) agrupada por día de la semana.
   const demandaPorDia = {};
@@ -244,9 +248,11 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
     }
 
     // Sin patrón: colocación automática con descanso.
-    const permitidos = diasPermitidos(c);
+    const esFinde = (c.dias_trabajo || 6) <= 3;
+    const permitidos = diasPermitidos(c, lunesFestivo);
     const base = permitidos.filter((d) => !fuera(d));
-    const necesita = Math.max(0, base.length - (c.dias_trabajo || 6));
+    // El personal de fin de semana trabaja todos sus días fijos (sin descanso automático).
+    const necesita = esFinde ? 0 : Math.max(0, base.length - (c.dias_trabajo || 6));
     const descanso = new Set([...solicitados].filter((d) => base.includes(d)));
     if (domingoDescanso.has(c.id) && base.includes(6)) descanso.add(6);
     for (const d of ordenPreferencia(base, idx)) {

@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mejorVentana } from '../src/services/aforoService.js';
+import { mejorVentana, diasPermitidos } from '../src/services/aforoService.js';
+
+test('diasPermitidos: fin de semana = Mié, Vie, Sáb, Dom (+ Lunes si festivo)', () => {
+  assert.deepEqual(diasPermitidos({ dias_trabajo: 2 }), [2, 4, 5, 6]);
+  assert.deepEqual(diasPermitidos({ dias_trabajo: 2 }, true), [0, 2, 4, 5, 6]);
+  assert.deepEqual(diasPermitidos({ dias_trabajo: 6 }), [0, 1, 2, 3, 4, 5, 6]);
+});
 
 // Sin demanda por hora, los colaboradores de un mismo rol deben escalonarse:
 // pares abren (desde la apertura) e impares cierran (desde el final).
