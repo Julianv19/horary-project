@@ -2,9 +2,10 @@
 //  apiClient — cliente HTTP único para hablar con la API (/api)
 //  Incluye las cookies de sesión (credentials: 'include').
 // =====================================================================
-// En desarrollo, '/api' pasa por el proxy de Vite al backend local.
-// En producción (Cloudflare Pages), VITE_API_URL apunta al backend en Render.
-export const API_BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
+// Siempre mismo origen (/api): en dev lo resuelve el proxy de Vite; en producción,
+// la Function de Cloudflare (functions/api) reenvía a Render. Así la cookie de sesión
+// es de primera parte y navegadores como Safari/Brave no la bloquean.
+export const API_BASE = '/api';
 const BASE = API_BASE;
 
 async function request(path, { method = 'GET', body } = {}) {
