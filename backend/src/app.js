@@ -68,7 +68,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 });
 
 app.listen(env.port, () => {
-  console.log(`🚀 API FRISBY en http://localhost:${env.port}  (${env.nodeEnv})`);
+  console.log(`🚀 API Turnia en http://localhost:${env.port}  (${env.nodeEnv})`);
 });
 
 export default app;

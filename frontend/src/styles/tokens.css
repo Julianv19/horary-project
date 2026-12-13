@@ -1,25 +1,25 @@
 /* =====================================================================
-   Tokens de diseño FRISBY (fuente única de la verdad para el SPA)
+   Tokens de diseño Turnia (fuente única de la verdad para el SPA)
    ===================================================================== */
 :root {
-  /* Color: amarillo principal + rojo de acción */
-  --color-primary: #ffc72c;
-  --color-primary-dark: #e8a800;
-  --color-brand: #e4002b;
-  --color-brand-dark: #b80022;
-  --color-brand-soft: #fdecef;
-  --color-yellow-soft: #fff4d2;
+  /* Color: terracota de marca + ámbar cálido de acento */
+  --color-primary: #f3b64c;
+  --color-primary-dark: #e09a2b;
+  --color-brand: #e26a4d;
+  --color-brand-dark: #b8503c;
+  --color-brand-soft: #f9e7e0;
+  --color-yellow-soft: #fbefd9;
 
   /* Superficies y texto */
-  --color-bg: #fffdf7;
+  --color-bg: #fdf8f0;
   --color-surface: #ffffff;
-  --color-ink: #2a2118;
-  --color-muted: #7a7169;
-  --color-line: #efe7d6;
+  --color-ink: #2b2a33;
+  --color-muted: #6b6a63;
+  --color-line: #e7e2d8;
 
   /* Estados */
-  --color-ok: #1e7a3d;
-  --color-ok-soft: #e7f6ec;
+  --color-ok: #0f8a66;
+  --color-ok-soft: #e8f5ef;
   --color-info: #1e4fb4;
   --color-info-soft: #e8effd;
   --color-danger: #b4231f;

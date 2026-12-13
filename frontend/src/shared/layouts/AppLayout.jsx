@@ -70,7 +70,7 @@ export default function AppLayout() {
         <button className="icon-btn" aria-label="Abrir menú" onClick={() => setDrawerOpen(true)}>
           <span className="material-symbols-outlined">menu</span>
         </button>
-        <span className="app-topbar__title">FRISBY · Horarios</span>
+        <span className="app-topbar__title">Turnia · Horarios</span>
         {user && (
           <button className="icon-btn" aria-label="Salir" onClick={logout}>
             <span className="material-symbols-outlined">logout</span>
@@ -85,7 +85,7 @@ export default function AppLayout() {
       <aside className="nav-drawer" aria-label="Navegación principal">
         <div className="nav-drawer__header">
           <NavLink className="brand" to="/" onClick={closeDrawer}>
-            <img src="/frisby-logo.jpg" alt="FRISBY" />
+            <img src="/turnia-icon.svg" alt="Turnia" />
             <span>Horarios</span>
           </NavLink>
           <button className="icon-btn nav-drawer__close" aria-label="Cerrar menú" onClick={closeDrawer}>

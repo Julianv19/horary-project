@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <form className="card login-card" onSubmit={handleSubmit}>
-        <img className="login-logo" src="/frisby-logo.jpg" alt="FRISBY" />
+        <img className="login-logo" src="/turnia-logo.svg" alt="Turnia" />
         <p className="login-sub">Gestión de horarios</p>
 
         <Alert type="error">{error}</Alert>

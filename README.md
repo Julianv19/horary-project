@@ -1,4 +1,4 @@
-# FRISBY — Horarios y aforo
+# Turnia — Horarios y aforo
 
 Aplicación para administrar la programación de turnos y el aforo de un restaurante.
 Monorepo con dos paquetes independientes:

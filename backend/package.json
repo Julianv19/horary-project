@@ -1,7 +1,7 @@
 {
-  "name": "frisby-backend",
+  "name": "turnia-backend",
   "version": "0.1.0",
-  "description": "API JSON (Node + Express + SQLite) para la aplicación de horarios y aforo FRISBY. Sirve al SPA React de frontend/.",
+  "description": "API JSON (Node + Express + PostgreSQL) para la aplicación de horarios y aforo Turnia. Sirve al SPA React de frontend/.",
   "type": "module",
   "main": "src/app.js",
   "scripts": {
