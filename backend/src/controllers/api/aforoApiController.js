@@ -6,6 +6,7 @@ import Programacion from '../../models/programacion.js';
 import * as aforo from '../../services/aforoService.js';
 import { lunesDe, toYMD } from '../../lib/fechas.js';
 import { documento } from '../../lib/csv.js';
+import { bufferAforo } from '../../lib/excel.js';
 
 const semanaPorDefecto = () => lunesDe(toYMD(new Date()));
 
@@ -105,4 +106,18 @@ export async function exportCsv(req, res) {
   res.send(documento(rows));
 }
 
-export default { index, reporte, generar, publicar, exportCsv };
+export async function exportXlsx(req, res) {
+  const sedeId = Number(req.query.sede);
+  const semana = lunesDe(req.query.semana);
+  const sede = await Sede.find(sedeId);
+  const data = await aforo.reporte(sedeId, semana);
+  if (!data) return res.status(404).json({ error: 'No hay horario generado para exportar.' });
+
+  const buf = await bufferAforo(sede, semana, data);
+  const nombre = `horario_${(sede ? sede.nombre : 'sede').replace(/\s+/g, '_')}_${semana}.xlsx`;
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+  res.send(Buffer.from(buf));
+}
+
+export default { index, reporte, generar, publicar, exportCsv, exportXlsx };

@@ -16,6 +16,7 @@ export const aforoApi = {
   generar: (body) => api.post('/aforo/generar', body),
   publicar: (body) => api.post('/aforo/publicar', body),
   exportUrl: (sedeId, semana) => `${API_BASE}/aforo/export.csv${qs({ sede: sedeId, semana })}`,
+  exportXlsxUrl: (sedeId, semana) => `${API_BASE}/aforo/export.xlsx${qs({ sede: sedeId, semana })}`,
 };
 
 export default aforoApi;

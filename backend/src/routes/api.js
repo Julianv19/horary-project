@@ -59,6 +59,7 @@ api.post('/colaboradores/:id/restricciones/:rid/estado', requireAdmin, restricci
 // --- Aforo (horario semanal) ---  (rutas específicas antes de la genérica /aforo)
 api.get('/aforo/reporte', requireAdmin, aforoApi.reporte);
 api.get('/aforo/export.csv', requireAdmin, aforoApi.exportCsv);
+api.get('/aforo/export.xlsx', requireAdmin, aforoApi.exportXlsx);
 api.get('/aforo', requireAdmin, aforoApi.index);
 api.post('/aforo/generar', requireAdmin, aforoApi.generar);
 api.post('/aforo/publicar', requireAdmin, aforoApi.publicar);

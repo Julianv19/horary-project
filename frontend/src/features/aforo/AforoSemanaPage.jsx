@@ -226,8 +226,8 @@ export default function AforoSemanaPage() {
           Generar
         </Link>
         {data && (
-          <a className="btn btn--ghost" href={aforoApi.exportUrl(sede, semana)}>
-            Exportar CSV
+          <a className="btn" href={aforoApi.exportXlsxUrl(sede, semana)}>
+            Exportar Excel
           </a>
         )}
       </section>
