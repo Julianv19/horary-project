@@ -10,6 +10,7 @@ import Demanda, { PRIORIDADES } from '../../models/demanda.js';
 import Induccion from '../../models/induccion.js';
 import Usuario from '../../models/usuario.js';
 import { DIAS } from '../../lib/fechas.js';
+import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
 
 // Factoría: convierte un modelo (all/find/create/update/remove) en handlers HTTP.
 function makeResource(model) {
@@ -56,13 +57,13 @@ export const catalogos = {
   inducciones: makeResource(Induccion),
 };
 
-// Opciones compartidas para los <select> de los formularios.
+// Opciones compartidas para los <select> de los formularios (sedes/usuarios por scope).
 export async function opciones(req, res) {
   res.json({
     areas: (await Area.all()).map((a) => ({ value: a.id, label: a.nombre })),
-    sedes: (await Sede.activas()).map((s) => ({ value: s.id, label: s.nombre })),
+    sedes: (await Sede.activas()).filter((s) => puedeSede(req, s.id)).map((s) => ({ value: s.id, label: s.nombre })),
     roles: (await Rol.all()).map((r) => ({ value: r.id, label: `${r.area} · ${r.nombre}` })),
-    usuarios: (await Usuario.listar()).map((u) => ({ value: u.id, label: `${u.nombre} · ${u.rol}` })),
+    usuarios: (await Usuario.listar(sedeEfectiva(req, null))).map((u) => ({ value: u.id, label: `${u.nombre} · ${u.rol}` })),
     dias: DIAS.map((d, i) => ({ value: i, label: d })),
     prioridades: PRIORIDADES.map((p) => ({ value: p, label: p })),
   });

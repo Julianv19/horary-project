@@ -18,7 +18,7 @@ const NAV_ADMIN = [
       { to: '/cobertura', label: 'Cobertura', icon: 'grid_on' },
       { to: '/demanda', label: 'Demanda', icon: 'trending_up' },
       { to: '/ventas', label: 'Ventas', icon: 'receipt_long' },
-      { to: '/patrones', label: 'Patrones', icon: 'calendar_view_week' },
+      { to: '/patrones', label: 'Patrones', icon: 'calendar_view_week', general: true },
       { to: '/dominicales', label: 'Dominicales', icon: 'weekend' },
     ],
   },
@@ -26,7 +26,7 @@ const NAV_ADMIN = [
     label: 'Personal',
     items: [
       { to: '/colaboradores', label: 'Colaboradores', icon: 'group' },
-      { to: '/inducciones', label: 'Inducciones', icon: 'school' },
+      { to: '/inducciones', label: 'Inducciones', icon: 'school', general: true },
       { to: '/descansos', label: 'Descansos', icon: 'hotel' },
       { to: '/incapacidades', label: 'Incapacidades', icon: 'healing' },
       { to: '/sugerencias', label: 'Sugerencias', icon: 'lightbulb' },
@@ -34,8 +34,11 @@ const NAV_ADMIN = [
     ],
   },
   {
+    // Grupo solo para el admin general: catálogos globales y gestión de admins.
     label: 'Catálogos',
+    general: true,
     items: [
+      { to: '/admins', label: 'Administradores', icon: 'admin_panel_settings' },
       { to: '/sedes', label: 'Sedes', icon: 'store' },
       { to: '/areas', label: 'Áreas', icon: 'category' },
       { to: '/roles', label: 'Roles', icon: 'badge' },
@@ -43,6 +46,15 @@ const NAV_ADMIN = [
     ],
   },
 ];
+
+// Para un admin de sede, oculta los grupos/ítems marcados como `general`.
+function navParaRol(esGeneral) {
+  if (esGeneral) return NAV_ADMIN;
+  return NAV_ADMIN
+    .filter((g) => !g.general)
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.general) }))
+    .filter((g) => g.items.length);
+}
 
 const NAV_COLABORADOR = [
   {
@@ -58,7 +70,7 @@ function Icon({ name }) {
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const groups = user?.esAdmin ? NAV_ADMIN : NAV_COLABORADOR;
+  const groups = user?.esAdmin ? navParaRol(user?.esGeneral) : NAV_COLABORADOR;
   const [collapsed, setCollapsed] = useState({});
 
   const closeDrawer = () => setDrawerOpen(false);

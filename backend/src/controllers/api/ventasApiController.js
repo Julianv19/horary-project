@@ -5,6 +5,7 @@
 // =====================================================================
 import Venta from '../../models/venta.js';
 import { parseBuffer, detectarMapeo, validarFilas, CAMPOS } from '../../lib/importVentas.js';
+import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
 
 export async function analizar(req, res) {
   if (!req.file) return res.status(400).json({ error: 'Sube un archivo .xlsx o .csv.' });
@@ -28,7 +29,7 @@ export async function importar(req, res) {
   if (!req.file) return res.status(400).json({ error: 'Sube un archivo .xlsx o .csv.' });
   let mapeo;
   try { mapeo = JSON.parse(req.body.mapeo || '{}'); } catch { return res.status(400).json({ error: 'Mapeo inválido.' }); }
-  const sedeId = req.body.sede_id ? Number(req.body.sede_id) : null;
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
   const confirmar = req.body.confirmar === 'true';
   const forzar = req.body.forzar === 'true';
 
@@ -53,10 +54,14 @@ export async function importar(req, res) {
 }
 
 export async function listar(req, res) {
-  res.json({ importaciones: await Venta.listarImportaciones(), resumen: await Venta.resumen() });
+  const sede = sedeEfectiva(req, null);
+  res.json({ importaciones: await Venta.listarImportaciones(sede), resumen: await Venta.resumen(sede) });
 }
 
 export async function eliminar(req, res) {
+  const imp = await Venta.buscarImportacion(req.params.id);
+  if (!imp) return res.status(404).json({ error: 'No existe la importación.' });
+  if (!puedeSede(req, imp.sede_id)) return res.status(403).json({ error: 'No autorizado para esta sede.' });
   await Venta.eliminarImportacion(req.params.id);
   res.json({ ok: true });
 }

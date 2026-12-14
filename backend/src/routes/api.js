@@ -18,6 +18,9 @@ import * as restriccionesApi from '../controllers/api/restriccionesApiController
 import * as patronesApi from '../controllers/api/patronesApiController.js';
 import * as miHorarioApi from '../controllers/api/miHorarioApiController.js';
 import * as dominicalesApi from '../controllers/api/dominicalesApiController.js';
+import * as adminsApi from '../controllers/api/adminsApiController.js';
+import * as demandaApi from '../controllers/api/demandaApiController.js';
+import { requireGeneralAdmin } from '../lib/scope.js';
 
 // Exige sesión iniciada; responde 401 JSON (no redirige como el EJS).
 function requireAuth(req, res, next) {
@@ -104,15 +107,21 @@ api.get('/contingencias/:id', requireAdmin, contingenciasApi.detalle);
 api.post('/contingencias/:id/aplicar', requireAdmin, contingenciasApi.aplicar);
 api.post('/contingencias/:id/sin-reemplazo', requireAdmin, contingenciasApi.sinReemplazo);
 
-// --- Patrones de turnos ---  (/opciones antes de /:id)
-api.get('/patrones/opciones', requireAdmin, patronesApi.opciones);
-api.get('/patrones', requireAdmin, patronesApi.list);
-api.post('/patrones', requireAdmin, patronesApi.create);
-api.get('/patrones/:id', requireAdmin, patronesApi.get);
-api.put('/patrones/:id', requireAdmin, patronesApi.update);
-api.delete('/patrones/:id', requireAdmin, patronesApi.remove);
-api.post('/patrones/:id/turnos', requireAdmin, patronesApi.addTurno);
-api.delete('/patrones/:id/turnos/:tid', requireAdmin, patronesApi.removeTurno);
+// --- Patrones de turnos (globales: solo admin general) ---  (/opciones antes de /:id)
+api.get('/patrones/opciones', requireGeneralAdmin, patronesApi.opciones);
+api.get('/patrones', requireGeneralAdmin, patronesApi.list);
+api.post('/patrones', requireGeneralAdmin, patronesApi.create);
+api.get('/patrones/:id', requireGeneralAdmin, patronesApi.get);
+api.put('/patrones/:id', requireGeneralAdmin, patronesApi.update);
+api.delete('/patrones/:id', requireGeneralAdmin, patronesApi.remove);
+api.post('/patrones/:id/turnos', requireGeneralAdmin, patronesApi.addTurno);
+api.delete('/patrones/:id/turnos/:tid', requireGeneralAdmin, patronesApi.removeTurno);
+
+// --- Administradores (gestión de cuentas de admin: solo admin general) ---
+api.get('/admins', requireGeneralAdmin, adminsApi.list);
+api.post('/admins', requireGeneralAdmin, adminsApi.create);
+api.put('/admins/:id', requireGeneralAdmin, adminsApi.update);
+api.delete('/admins/:id', requireGeneralAdmin, adminsApi.remove);
 
 // --- Descansos dominicales (reporte mensual) ---
 api.get('/dominicales', requireAdmin, dominicalesApi.index);
@@ -123,14 +132,23 @@ api.post('/ventas/importar', requireAdmin, subirArchivo.single('archivo'), venta
 api.get('/ventas/importaciones', requireAdmin, ventasApi.listar);
 api.delete('/ventas/importaciones/:id', requireAdmin, ventasApi.eliminar);
 
-// --- Catálogos (CRUD genérico) ---
+// --- Demanda operativa (por sede: cualquier admin, con scope) ---
+api.get('/demanda', requireAdmin, demandaApi.list);
+api.get('/demanda/:id', requireAdmin, demandaApi.get);
+api.post('/demanda', requireAdmin, demandaApi.create);
+api.put('/demanda/:id', requireAdmin, demandaApi.update);
+api.delete('/demanda/:id', requireAdmin, demandaApi.remove);
+
+// --- Catálogos globales (CRUD genérico: solo admin general) ---
+// /opciones lo usan formularios de cualquier admin (sedes/usuarios ya filtrados por scope).
 api.get('/opciones', requireAdmin, opcionesCatalogos);
 for (const [nombre, h] of Object.entries(catalogos)) {
-  api.get(`/${nombre}`, requireAdmin, h.list);
-  api.get(`/${nombre}/:id`, requireAdmin, h.get);
-  api.post(`/${nombre}`, requireAdmin, h.create);
-  api.put(`/${nombre}/:id`, requireAdmin, h.update);
-  api.delete(`/${nombre}/:id`, requireAdmin, h.remove);
+  if (nombre === 'demanda') continue; // demanda va por sede (arriba), no es catálogo global
+  api.get(`/${nombre}`, requireGeneralAdmin, h.list);
+  api.get(`/${nombre}/:id`, requireGeneralAdmin, h.get);
+  api.post(`/${nombre}`, requireGeneralAdmin, h.create);
+  api.put(`/${nombre}/:id`, requireGeneralAdmin, h.update);
+  api.delete(`/${nombre}/:id`, requireGeneralAdmin, h.remove);
 }
 
 export default api;

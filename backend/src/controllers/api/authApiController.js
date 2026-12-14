@@ -9,6 +9,8 @@ const toPublic = (cuenta) => ({
   nombre: cuenta.nombre,
   esAdmin: !!cuenta.es_admin,
   usuarioId: cuenta.usuario_id ?? null,
+  sedeId: cuenta.sede_id ?? null,          // NULL = admin general (ve todo)
+  esGeneral: !!cuenta.es_admin && !cuenta.sede_id,
 });
 
 export async function login(req, res) {

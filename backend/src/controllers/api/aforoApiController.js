@@ -7,12 +7,13 @@ import * as aforo from '../../services/aforoService.js';
 import { lunesDe, toYMD } from '../../lib/fechas.js';
 import { documento } from '../../lib/csv.js';
 import { bufferAforo } from '../../lib/excel.js';
+import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
 
 const semanaPorDefecto = () => lunesDe(toYMD(new Date()));
 
 export async function index(req, res) {
-  const sedes = await Sede.activas();
-  const sedeId = req.query.sede ? Number(req.query.sede) : (sedes[0]?.id ?? null);
+  const sedes = (await Sede.activas()).filter((s) => puedeSede(req, s.id));
+  const sedeId = sedeEfectiva(req, req.query.sede) ?? (sedes[0]?.id ?? null);
   const semana = req.query.semana ? lunesDe(req.query.semana) : semanaPorDefecto();
   res.json({
     sedes: sedes.map((s) => ({ id: s.id, nombre: s.nombre })),
@@ -23,8 +24,8 @@ export async function index(req, res) {
 }
 
 export async function reporte(req, res) {
-  const sedes = await Sede.activas();
-  const sedeId = req.query.sede ? Number(req.query.sede) : (sedes[0]?.id ?? null);
+  const sedes = (await Sede.activas()).filter((s) => puedeSede(req, s.id));
+  const sedeId = sedeEfectiva(req, req.query.sede) ?? (sedes[0]?.id ?? null);
   const semana = req.query.semana ? lunesDe(req.query.semana) : semanaPorDefecto();
   const sede = await Sede.find(sedeId);
   const data = await aforo.reporte(sedeId, semana);
@@ -40,7 +41,7 @@ export async function reporte(req, res) {
 }
 
 export async function generar(req, res) {
-  const sedeId = Number(req.body.sede_id);
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
   const semana = lunesDe(req.body.semana);
   const existente = await Programacion.find(sedeId, semana);
   if (existente && existente.estado === 'PUBLICADA') {
@@ -55,7 +56,7 @@ export async function generar(req, res) {
 }
 
 export async function publicar(req, res) {
-  const sedeId = Number(req.body.sede_id);
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
   const semana = lunesDe(req.body.semana);
   const estado = req.body.estado === 'PUBLICADA' ? 'PUBLICADA' : 'BORRADOR';
   if (estado === 'PUBLICADA') {
@@ -70,7 +71,7 @@ export async function publicar(req, res) {
 }
 
 export async function exportCsv(req, res) {
-  const sedeId = Number(req.query.sede);
+  const sedeId = sedeEfectiva(req, req.query.sede);
   const semana = lunesDe(req.query.semana);
   const sede = await Sede.find(sedeId);
   const data = await aforo.reporte(sedeId, semana);
@@ -107,7 +108,7 @@ export async function exportCsv(req, res) {
 }
 
 export async function exportXlsx(req, res) {
-  const sedeId = Number(req.query.sede);
+  const sedeId = sedeEfectiva(req, req.query.sede);
   const semana = lunesDe(req.query.semana);
   const sede = await Sede.find(sedeId);
   const data = await aforo.reporte(sedeId, semana);

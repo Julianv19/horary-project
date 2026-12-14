@@ -3,11 +3,12 @@
 // =====================================================================
 import Cobertura from '../../models/cobertura.js';
 import coberturaService from '../../services/coberturaService.js';
+import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
 
 export async function editor(req, res) {
-  const d = await coberturaService.obtenerDatosEditor(req.query.sede, req.query.dia);
+  const d = await coberturaService.obtenerDatosEditor(sedeEfectiva(req, req.query.sede), req.query.dia);
   res.json({
-    sedes: d.sedes.map((s) => ({ id: s.id, nombre: s.nombre })),
+    sedes: d.sedes.filter((s) => puedeSede(req, s.id)).map((s) => ({ id: s.id, nombre: s.nombre })),
     sedeId: d.sedeId,
     dia: d.dia,
     dias: d.DIAS,
@@ -18,7 +19,7 @@ export async function editor(req, res) {
 }
 
 export async function guardar(req, res) {
-  const sedeId = Number(req.body.sede_id);
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
   const dia = Number(req.body.dia);
   const celdas = req.body.celdas || {};
   for (const [clave, valor] of Object.entries(celdas)) {
@@ -30,7 +31,7 @@ export async function guardar(req, res) {
 }
 
 export async function copiar(req, res) {
-  const sedeId = Number(req.body.sede_id);
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
   const diaOrigen = Number(req.body.dia_origen);
   const diasDestino = (req.body.dias_destino || [])
     .map(Number)

@@ -28,13 +28,18 @@ export const Venta = {
     return total;
   },
 
-  async listarImportaciones() {
-    return db.prepare(`
+  async listarImportaciones(sedeId = null) {
+    const base = `
       SELECT vi.*, sede.nombre AS sede_nombre
       FROM venta_importacion vi
       LEFT JOIN sede ON sede.id = vi.sede_id
-      ORDER BY vi.creado_en DESC
-    `).all();
+    `;
+    if (sedeId) return db.prepare(base + ' WHERE vi.sede_id = ? ORDER BY vi.creado_en DESC').all(sedeId);
+    return db.prepare(base + ' ORDER BY vi.creado_en DESC').all();
+  },
+
+  async buscarImportacion(id) {
+    return db.prepare('SELECT * FROM venta_importacion WHERE id = ?').get(Number(id));
   },
 
   async eliminarImportacion(id) {
@@ -42,7 +47,8 @@ export const Venta = {
   },
 
   // Resumen mínimo: saber si hay datos y su rango (las predicciones vienen después).
-  async resumen() {
+  async resumen(sedeId = null) {
+    if (sedeId) return db.prepare('SELECT COUNT(*) AS filas, MIN(fecha) AS desde, MAX(fecha) AS hasta FROM venta WHERE sede_id = ?').get(sedeId);
     return db.prepare('SELECT COUNT(*) AS filas, MIN(fecha) AS desde, MAX(fecha) AS hasta FROM venta').get();
   },
 };

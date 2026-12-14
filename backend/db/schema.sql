@@ -174,8 +174,11 @@ CREATE TABLE IF NOT EXISTS cuenta (
   password_hash TEXT    NOT NULL,
   es_admin      INTEGER NOT NULL DEFAULT 0,
   usuario_id    INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
-  nombre        TEXT
+  nombre        TEXT,
+  sede_id       INTEGER REFERENCES sede(id) ON DELETE CASCADE  -- NULL = admin general (ve todo); con valor = admin de esa sede
 );
+-- Para bases existentes (idempotente):
+ALTER TABLE cuenta ADD COLUMN IF NOT EXISTS sede_id INTEGER REFERENCES sede(id) ON DELETE CASCADE;
 
 -- ---------------------------------------------------------------------
 --  SUGERENCIA  (peticiones previas a la generación del horario)

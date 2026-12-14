@@ -9,6 +9,7 @@ import { ventasApi } from './ventasApi.js';
 import api from '../../shared/services/apiClient.js';
 import Button from '../../shared/components/Button.jsx';
 import Alert from '../../shared/components/Alert.jsx';
+import { useAuth } from '../../shared/hooks/useAuth.jsx';
 
 const ETIQUETA = {
   fecha: 'Fecha *', hora: 'Hora', valor: 'Valor ($)', pedidos: 'N.º pedidos',
@@ -16,6 +17,8 @@ const ETIQUETA = {
 };
 
 export default function VentasPage() {
+  const { user } = useAuth();
+  const esGeneral = !!user?.esGeneral;
   const [file, setFile] = useState(null);
   const [analisis, setAnalisis] = useState(null);
   const [mapeo, setMapeo] = useState({});
@@ -31,8 +34,9 @@ export default function VentasPage() {
   const cargarHistorial = () => ventasApi.listar().then(setHistorial).catch(() => {});
   useEffect(() => {
     cargarHistorial();
-    api.get('/sedes').then((s) => setSedes(Array.isArray(s) ? s : s.rows || [])).catch(() => {});
-  }, []);
+    // Solo el admin general elige sede; el de sede importa siempre a la suya.
+    if (esGeneral) api.get('/sedes').then((s) => setSedes(Array.isArray(s) ? s : s.rows || [])).catch(() => {});
+  }, [esGeneral]);
 
   const resetDesde = (nivel) => {
     if (nivel <= 1) { setAnalisis(null); setMapeo({}); }
@@ -93,13 +97,15 @@ export default function VentasPage() {
             <span>Archivo</span>
             <input type="file" accept=".xlsx,.csv" onChange={(e) => { setFile(e.target.files[0] || null); resetDesde(1); }} />
           </label>
-          <label className="field">
-            <span>Sede (opcional)</span>
-            <select value={sedeId} onChange={(e) => setSedeId(e.target.value)}>
-              <option value="">(todas)</option>
-              {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-            </select>
-          </label>
+          {esGeneral && (
+            <label className="field">
+              <span>Sede (opcional)</span>
+              <select value={sedeId} onChange={(e) => setSedeId(e.target.value)}>
+                <option value="">(todas)</option>
+                {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+              </select>
+            </label>
+          )}
           <div className="toolbar__spacer" />
           <Button onClick={analizar} disabled={cargando || !file}>Analizar</Button>
         </div>
