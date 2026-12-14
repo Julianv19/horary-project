@@ -17,6 +17,7 @@ const NAV_ADMIN = [
       { to: '/aforo', label: 'Aforo', icon: 'event_available' },
       { to: '/cobertura', label: 'Cobertura', icon: 'grid_on' },
       { to: '/demanda', label: 'Demanda', icon: 'trending_up' },
+      { to: '/ventas', label: 'Ventas', icon: 'receipt_long' },
       { to: '/patrones', label: 'Patrones', icon: 'calendar_view_week' },
       { to: '/dominicales', label: 'Dominicales', icon: 'weekend' },
     ],

@@ -275,7 +275,37 @@ CREATE TABLE IF NOT EXISTS turno_original (
   hora_fin        TEXT NOT NULL
 );
 
+-- ---------------------------------------------------------------------
+--  VENTA  (histórico de ventas importado: filas crudas, campos opcionales)
+--  Infra para análisis/predicción de demanda. Las predicciones se activan
+--  cuando hay datos cargados; aquí solo se importa, valida y almacena.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS venta_importacion (
+  id         SERIAL PRIMARY KEY,
+  sede_id    INTEGER REFERENCES sede(id) ON DELETE SET NULL,
+  archivo    TEXT,
+  filas      INTEGER NOT NULL DEFAULT 0,
+  estado     TEXT    NOT NULL DEFAULT 'IMPORTADA',
+  mapeo      TEXT,
+  creado_en  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS venta (
+  id             SERIAL PRIMARY KEY,
+  importacion_id INTEGER REFERENCES venta_importacion(id) ON DELETE CASCADE,
+  sede_id        INTEGER REFERENCES sede(id) ON DELETE SET NULL,
+  fecha          TEXT    NOT NULL,
+  hora           INTEGER,
+  valor          REAL,
+  pedidos        INTEGER,
+  producto       TEXT,
+  categoria      TEXT,
+  canal          TEXT,
+  pedido_ref     TEXT
+);
+
 -- Índices útiles
+CREATE INDEX IF NOT EXISTS idx_venta_sede_fecha ON venta(sede_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_turno_usuario  ON turno(usuario_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_turno_prog     ON turno(programacion_id);
 CREATE INDEX IF NOT EXISTS idx_usuario_sede   ON usuario(sede_id);

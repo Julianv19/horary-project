@@ -2,7 +2,9 @@
 //  api.js — Router de la API JSON que consume el frontend React (SPA)
 // =====================================================================
 import { Router } from 'express';
+import multer from 'multer';
 import * as authApi from '../controllers/api/authApiController.js';
+import * as ventasApi from '../controllers/api/ventasApiController.js';
 import * as dashboardApi from '../controllers/api/dashboardApiController.js';
 import * as colaboradoresApi from '../controllers/api/colaboradoresApiController.js';
 import { catalogos, opciones as opcionesCatalogos } from '../controllers/api/catalogosApiController.js';
@@ -27,6 +29,9 @@ function requireAdmin(req, res, next) {
   if (!req.cuenta.es_admin) return res.status(403).json({ error: 'Solo administradores.' });
   next();
 }
+
+// Carga de archivos en memoria (ventas); límite 10 MB.
+const subirArchivo = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 const api = Router();
 
@@ -111,6 +116,12 @@ api.delete('/patrones/:id/turnos/:tid', requireAdmin, patronesApi.removeTurno);
 
 // --- Descansos dominicales (reporte mensual) ---
 api.get('/dominicales', requireAdmin, dominicalesApi.index);
+
+// --- Ventas históricas (importación: infra de análisis/predicción) ---
+api.post('/ventas/analizar', requireAdmin, subirArchivo.single('archivo'), ventasApi.analizar);
+api.post('/ventas/importar', requireAdmin, subirArchivo.single('archivo'), ventasApi.importar);
+api.get('/ventas/importaciones', requireAdmin, ventasApi.listar);
+api.delete('/ventas/importaciones/:id', requireAdmin, ventasApi.eliminar);
 
 // --- Catálogos (CRUD genérico) ---
 api.get('/opciones', requireAdmin, opcionesCatalogos);
