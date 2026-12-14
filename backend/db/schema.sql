@@ -28,12 +28,15 @@ CREATE TABLE IF NOT EXISTS area (
 --  ROL / CARGO  (pertenece a un área, con color de convención)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS rol (
-  id        SERIAL PRIMARY KEY,
-  nombre    TEXT    NOT NULL,
-  area_id   INTEGER NOT NULL REFERENCES area(id) ON DELETE RESTRICT,
-  color     TEXT    DEFAULT '#cccccc',
+  id           SERIAL PRIMARY KEY,
+  nombre       TEXT    NOT NULL,
+  area_id      INTEGER NOT NULL REFERENCES area(id) ON DELETE RESTRICT,
+  color        TEXT    DEFAULT '#cccccc',
+  pedidos_hora REAL,   -- capacidad operativa: pedidos que el cargo atiende por hora (FASE 6.1)
   UNIQUE(nombre, area_id)
 );
+-- Para bases existentes (idempotente):
+ALTER TABLE rol ADD COLUMN IF NOT EXISTS pedidos_hora REAL;
 
 -- ---------------------------------------------------------------------
 --  TIPO DE JORNADA  (contrato: reglas de horas configurables)

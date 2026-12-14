@@ -52,16 +52,18 @@ export const CATALOGOS = [
     title: 'Roles',
     singular: 'rol',
     needsOptions: true,
-    defaults: { nombre: '', area_id: '', color: '#cccccc' },
+    defaults: { nombre: '', area_id: '', color: '#cccccc', pedidos_hora: '' },
     columns: [
       { key: 'nombre', label: 'Nombre' },
       { key: 'area', label: 'Área' },
       { key: 'color', label: 'Color', render: (r) => <Swatch c={r.color} /> },
+      { key: 'pedidos_hora', label: 'Pedidos/h' },
     ],
     fields: [
       { name: 'nombre', label: 'Nombre', required: true },
       { name: 'area_id', label: 'Área', type: 'select', optionsKey: 'areas', required: true },
       { name: 'color', label: 'Color', type: 'color' },
+      { name: 'pedidos_hora', label: 'Pedidos/hora (capacidad)', type: 'number', step: '0.5', help: 'Pedidos que este cargo atiende por hora. Se usará para estimar el personal cuando haya ventas cargadas.' },
     ],
   },
   {
