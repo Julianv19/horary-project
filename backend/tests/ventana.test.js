@@ -27,6 +27,18 @@ test('mejorVentana escalona open/close cuando no hay demanda', () => {
   assert.equal(mejorVentana(open, close, L, rem, 3).start, 15);
 });
 
+// `rot` (día + semana) alterna el lado sin cambiar el escalonado: un mismo
+// colaborador (nth fijo) abre unos días y cierra otros (rotación justa).
+test('mejorVentana rota abrir/cerrar por día sin alterar el escalonado', () => {
+  const open = 10, close = 22, L = 6, rem = {};
+  assert.equal(mejorVentana(open, close, L, rem, 0, 0).start, 10); // par+rot par → abre
+  assert.equal(mejorVentana(open, close, L, rem, 0, 1).start, 16); // par+rot impar → cierra
+  assert.equal(mejorVentana(open, close, L, rem, 0, 2).start, 10); // vuelve a abrir
+  // El paso del escalonado sale de nth, no de rot:
+  assert.equal(mejorVentana(open, close, L, rem, 2, 0).start, 11); // abre, paso 1
+  assert.equal(mejorVentana(open, close, L, rem, 2, 1).start, 15); // cierra, paso 1
+});
+
 // La demanda por hora manda por encima del escalonado.
 test('mejorVentana prioriza la demanda sobre el escalonado', () => {
   const rem = { 18: 5, 19: 5, 20: 5 }; // demanda fuerte en la tarde

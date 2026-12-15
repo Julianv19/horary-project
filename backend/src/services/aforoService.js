@@ -101,11 +101,15 @@ function mapaDiasPorRango(rows, fechas) {
 // igualdad de demanda escalona por `nth` (orden del colaborador en su rol ese
 // día): los pares abren desde la apertura y los impares cierran desde el final,
 // para que entre todos se cubra la franja completa hasta el cierre.
-export function mejorVentana(open, close, L, remHora, nth = 0) {
+// `rot` (día + semana) alterna qué lado abre/cierra sin cambiar el escalonado,
+// para que un colaborador no tenga el mismo turno todos los días (rotación justa).
+export function mejorVentana(open, close, L, remHora, nth = 0, rot = 0) {
   const lastStart = Math.max(open, close - L);
-  const ideal = nth % 2 === 0
-    ? Math.min(lastStart, open + Math.floor(nth / 2))
-    : Math.max(open, lastStart - Math.floor(nth / 2));
+  const abre = (nth + rot) % 2 === 0;
+  const paso = Math.floor(nth / 2);
+  const ideal = abre
+    ? Math.min(lastStart, open + paso)
+    : Math.max(open, lastStart - paso);
   let best = { start: open, score: -1, dist: Infinity };
   for (let s = open; s <= close - L; s++) {
     let score = 0;
@@ -135,6 +139,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
   const horarios = await Horario.mapaPorSede(sedeId);    // [dia]={apertura,cierre}
   const fechas = fechasSemana(semanaInicio);
   const lunesFestivo = esFestivo(fechas[0]); // el personal de finde también trabaja ese lunes
+  const semanaIdx = Math.floor(parseYMD(semanaInicio).getTime() / (7 * 86400000)); // rota turnos/descansos entre semanas
 
   // Demanda operativa (refuerzo por franja/rol) agrupada por día de la semana.
   const demandaPorDia = {};
@@ -255,7 +260,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
     const necesita = esFinde ? 0 : Math.max(0, base.length - (c.dias_trabajo || 6));
     const descanso = new Set([...solicitados].filter((d) => base.includes(d)));
     if (domingoDescanso.has(c.id) && base.includes(6)) descanso.add(6);
-    for (const d of ordenPreferencia(base, idx)) {
+    for (const d of ordenPreferencia(base, idx + semanaIdx)) {
       if (descanso.size >= necesita) break;
       descanso.add(d);
     }
@@ -322,7 +327,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       const L = Math.min(p.target, Math.max(0, wClose - wOpen));
       if (L <= 0) continue;
       const nth = (nthPorRol[p.c.rol_id] = (nthPorRol[p.c.rol_id] ?? 0) + 1) - 1;
-      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth);
+      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, dia + semanaIdx);
       turnos.push({
         usuario_id: p.c.id, fecha: fechas[dia],
         hora_inicio: numeroAHora(start), hora_fin: numeroAHora(start + L), orden: 0,
