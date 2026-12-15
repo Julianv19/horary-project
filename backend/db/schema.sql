@@ -88,8 +88,11 @@ CREATE TABLE IF NOT EXISTS usuario (
   restriccion_turno TEXT,
   restriccion_obs   TEXT,
   es_nuevo          INTEGER NOT NULL DEFAULT 0,
+  turno_partido     INTEGER NOT NULL DEFAULT 0,   -- 1 = apto para turno partido (2 bloques: almuerzo + noche)
   activo           INTEGER NOT NULL DEFAULT 1
 );
+-- Para bases existentes (idempotente):
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS turno_partido INTEGER NOT NULL DEFAULT 0;
 
 -- ---------------------------------------------------------------------
 --  HORARIO DE LA SEDE  (apertura/cierre por día de la semana)

@@ -122,6 +122,22 @@ export function mejorVentana(open, close, L, remHora, nth = 0, rot = 0) {
   return best.score < 0 ? { start: open } : best;
 }
 
+// Divide una jornada de L horas en DOS bloques (almuerzo + noche) con hueco en
+// la tarde: el bloque mañana se coloca por demanda en la primera mitad y el de
+// noche se ancla al cierre. Devuelve [{start,len}, {start,len}] o null si no caben
+// con un hueco real (día estrecho o jornada corta → se usa bloque único).
+export function partirJornada(wOpen, wClose, L, remHora, nth = 0, rot = 0) {
+  if (L < 4 || (wClose - wOpen) < 8) return null;
+  const Lm = Math.ceil(L / 2);
+  const Ln = L - Lm;
+  if (Ln <= 0) return null;
+  const corte = Math.round((wOpen + wClose) / 2);
+  const { start: sm } = mejorVentana(wOpen, corte, Lm, remHora, nth, rot);
+  const sn = wClose - Ln; // bloque noche anclado al cierre
+  if (sn - (sm + Lm) < 1) return null; // sin hueco real en la tarde
+  return [{ start: sm, len: Lm }, { start: sn, len: Ln }];
+}
+
 // ---- Generación -----------------------------------------------------
 //  JERARQUÍA DE REGLAS (de mayor a menor prioridad; req 9). Una condición
 //  obligatoria nunca se incumple para satisfacer una de menor prioridad:
@@ -327,7 +343,22 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       const L = Math.min(p.target, Math.max(0, wClose - wOpen));
       if (L <= 0) continue;
       const nth = (nthPorRol[p.c.rol_id] = (nthPorRol[p.c.rol_id] ?? 0) + 1) - 1;
-      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, dia + semanaIdx);
+      const rot = dia + semanaIdx;
+
+      // Turno partido (apto + sin turno fijo): dos bloques (almuerzo + noche)
+      // con hueco en la tarde floja; si no caben, cae a bloque único abajo.
+      const bloques = (p.c.turno_partido && !p.forcedTurno)
+        ? partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot)
+        : null;
+      if (bloques) {
+        bloques.forEach((b, i) => {
+          turnos.push({ usuario_id: p.c.id, fecha: fechas[dia], hora_inicio: numeroAHora(b.start), hora_fin: numeroAHora(b.start + b.len), orden: i });
+          descontar(p.c.rol_id, b.start, b.start + b.len);
+        });
+        continue;
+      }
+
+      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
       turnos.push({
         usuario_id: p.c.id, fecha: fechas[dia],
         hora_inicio: numeroAHora(start), hora_fin: numeroAHora(start + L), orden: 0,

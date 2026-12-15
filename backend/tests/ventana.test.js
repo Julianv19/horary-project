@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mejorVentana, diasPermitidos } from '../src/services/aforoService.js';
+import { mejorVentana, diasPermitidos, partirJornada } from '../src/services/aforoService.js';
 import { esFestivo } from '../src/lib/fechas.js';
 
 test('esFestivo: festivos de Colombia (fijos, Ley Emiliani y Semana Santa)', () => {
@@ -37,6 +37,20 @@ test('mejorVentana rota abrir/cerrar por día sin alterar el escalonado', () => 
   // El paso del escalonado sale de nth, no de rot:
   assert.equal(mejorVentana(open, close, L, rem, 2, 0).start, 11); // abre, paso 1
   assert.equal(mejorVentana(open, close, L, rem, 2, 1).start, 15); // cierra, paso 1
+});
+
+// Turno partido: dos bloques (almuerzo + noche) con hueco en la tarde.
+test('partirJornada divide en dos bloques con hueco, noche anclada al cierre', () => {
+  const b = partirJornada(10, 22, 7, {}, 0, 0); // jornada 7h, apertura 10, cierre 22
+  assert.equal(b.length, 2);
+  assert.equal(b[0].len + b[1].len, 7, 'las horas totales se conservan');
+  assert.equal(b[1].start + b[1].len, 22, 'el bloque noche termina en el cierre');
+  assert.ok(b[1].start - (b[0].start + b[0].len) >= 1, 'hay hueco real en la tarde');
+});
+
+test('partirJornada no parte si la jornada es corta o el día estrecho', () => {
+  assert.equal(partirJornada(10, 22, 3, {}, 0, 0), null); // < 4h
+  assert.equal(partirJornada(10, 16, 6, {}, 0, 0), null); // ventana de 6h (< 8)
 });
 
 // La demanda por hora manda por encima del escalonado.

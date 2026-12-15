@@ -17,6 +17,7 @@ const EMPTY = {
   restriccion_turno: '',
   restriccion_obs: '',
   es_nuevo: false,
+  turno_partido: false,
   activo: true,
 };
 
@@ -40,6 +41,7 @@ export default function ColaboradorForm() {
             ...EMPTY,
             ...u,
             es_nuevo: !!u.es_nuevo,
+            turno_partido: !!u.turno_partido,
             activo: !!u.activo,
             restriccion_tipo: u.restriccion_tipo || 'NINGUNA',
             patron_id: u.patron_id ?? '',
@@ -104,6 +106,10 @@ export default function ColaboradorForm() {
         <label className="check">
           <input type="checkbox" checked={form.es_nuevo} onChange={(e) => set('es_nuevo', e.target.checked)} />
           En inducción (colaborador nuevo)
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={form.turno_partido} onChange={(e) => set('turno_partido', e.target.checked)} />
+          Apto para turno partido (dos bloques: almuerzo + noche)
         </label>
         <label className="check">
           <input type="checkbox" checked={form.activo} onChange={(e) => set('activo', e.target.checked)} />
