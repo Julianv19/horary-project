@@ -1,7 +1,21 @@
 # Diseño · Turnos partidos y apoyo de apertura (FASE 7.4)
 
 Fecha: 2026-12-15
-Estado: aprobado pendiente
+Estado: implementado (con revisión)
+
+## Revisión 2026-12-15 (pivote a "por demanda")
+Tras la primera implementación (marca `usuario.turno_partido` + partir siempre
+que el día fuera ancho), el usuario pidió que **el sistema decida cuándo partir
+según la demanda**, no una marca por persona. Cambios respecto al diseño de abajo:
+- **Se quita la marca de aptitud.** El motor puede partir a cualquier colaborador
+  sin turno fijo ni patrón.
+- **La demanda decide.** Al colocar a cada persona, el motor compara la demanda
+  cubierta por un **bloque único** vs **dos bloques** (`partirJornada`, ambos por
+  demanda) y parte **solo si dos bloques cubren más** (dos picos con valle en
+  medio). Sin demanda configurada (`cobertura_requerida` vacía o plana) → bloque
+  único. Depende de que la sede tenga cobertura con picos de almuerzo y noche.
+- Lo demás (no partir a quien tiene turno fijo/patrón, rotación, multi-sede,
+  edición manual como válvula de escape) se mantiene.
 
 ## Intención y porqué
 En el restaurante real, varias personas trabajan **turno partido**: un bloque en

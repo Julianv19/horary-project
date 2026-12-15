@@ -40,17 +40,32 @@ test('mejorVentana rota abrir/cerrar por día sin alterar el escalonado', () => 
 });
 
 // Turno partido: dos bloques (almuerzo + noche) con hueco en la tarde.
-test('partirJornada divide en dos bloques con hueco, noche anclada al cierre', () => {
+test('partirJornada divide en dos bloques con hueco y conserva las horas', () => {
   const b = partirJornada(10, 22, 7, {}, 0, 0); // jornada 7h, apertura 10, cierre 22
-  assert.equal(b.length, 2);
-  assert.equal(b[0].len + b[1].len, 7, 'las horas totales se conservan');
-  assert.equal(b[1].start + b[1].len, 22, 'el bloque noche termina en el cierre');
-  assert.ok(b[1].start - (b[0].start + b[0].len) >= 1, 'hay hueco real en la tarde');
+  assert.equal(b.bloques.length, 2);
+  assert.equal(b.bloques[0].len + b.bloques[1].len, 7, 'las horas totales se conservan');
+  assert.ok(b.bloques[1].start - (b.bloques[0].start + b.bloques[0].len) >= 1, 'hay hueco real en la tarde');
 });
 
 test('partirJornada no parte si la jornada es corta o el día estrecho', () => {
   assert.equal(partirJornada(10, 22, 3, {}, 0, 0), null); // < 4h
   assert.equal(partirJornada(10, 16, 6, {}, 0, 0), null); // ventana de 6h (< 8)
+});
+
+// El motor parte por demanda: con dos picos (almuerzo y noche) y valle en medio,
+// dos bloques cubren más demanda que un bloque único contiguo.
+test('demanda bimodal: partir cubre más que un bloque único', () => {
+  const rem = { 11: 5, 12: 5, 13: 5, 14: 1, 15: 0, 16: 0, 17: 0, 18: 1, 19: 5, 20: 5, 21: 5 };
+  const unico = mejorVentana(10, 22, 7, rem, 0, 0);
+  const part = partirJornada(10, 22, 7, rem, 0, 0);
+  assert.ok(part.score > (unico.score ?? 0), `partido ${part.score} debe cubrir más que único ${unico.score}`);
+});
+
+// Demanda plana (o sin demanda): no conviene partir (mismo score) → bloque único.
+test('demanda plana: partir no cubre más que un bloque único', () => {
+  const unico = mejorVentana(10, 22, 7, {}, 0, 0);
+  const part = partirJornada(10, 22, 7, {}, 0, 0);
+  assert.ok(part.score <= (unico.score ?? 0), 'sin picos, partir no mejora la cobertura');
 });
 
 // La demanda por hora manda por encima del escalonado.

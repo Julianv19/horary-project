@@ -122,20 +122,25 @@ export function mejorVentana(open, close, L, remHora, nth = 0, rot = 0) {
   return best.score < 0 ? { start: open } : best;
 }
 
-// Divide una jornada de L horas en DOS bloques (almuerzo + noche) con hueco en
-// la tarde: el bloque mañana se coloca por demanda en la primera mitad y el de
-// noche se ancla al cierre. Devuelve [{start,len}, {start,len}] o null si no caben
-// con un hueco real (día estrecho o jornada corta → se usa bloque único).
+// Divide una jornada de L horas en DOS bloques (almuerzo + noche) colocados por
+// demanda en cada mitad del día, con hueco en la tarde. Devuelve
+// { bloques:[{start,len},{start,len}], score } (demanda total cubierta) o null si
+// no caben con hueco real. El motor compara ese score con el de un bloque único
+// y parte solo cuando cubre MÁS demanda (dos picos con valle en medio).
 export function partirJornada(wOpen, wClose, L, remHora, nth = 0, rot = 0) {
   if (L < 4 || (wClose - wOpen) < 8) return null;
   const Lm = Math.ceil(L / 2);
   const Ln = L - Lm;
   if (Ln <= 0) return null;
   const corte = Math.round((wOpen + wClose) / 2);
-  const { start: sm } = mejorVentana(wOpen, corte, Lm, remHora, nth, rot);
-  const sn = wClose - Ln; // bloque noche anclado al cierre
-  if (sn - (sm + Lm) < 1) return null; // sin hueco real en la tarde
-  return [{ start: sm, len: Lm }, { start: sn, len: Ln }];
+  if (corte - wOpen < Lm || wClose - corte < Ln) return null; // no caben ambos bloques
+  const m = mejorVentana(wOpen, corte, Lm, remHora, nth, rot);  // almuerzo (por demanda)
+  const n = mejorVentana(corte, wClose, Ln, remHora, nth, rot); // noche (por demanda)
+  if (n.start - (m.start + Lm) < 1) return null;                // sin hueco real en la tarde
+  return {
+    bloques: [{ start: m.start, len: Lm }, { start: n.start, len: Ln }],
+    score: (m.score ?? 0) + (n.score ?? 0),
+  };
 }
 
 // ---- Generación -----------------------------------------------------
@@ -345,25 +350,23 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       const nth = (nthPorRol[p.c.rol_id] = (nthPorRol[p.c.rol_id] ?? 0) + 1) - 1;
       const rot = dia + semanaIdx;
 
-      // Turno partido (apto + sin turno fijo): dos bloques (almuerzo + noche)
-      // con hueco en la tarde floja; si no caben, cae a bloque único abajo.
-      const bloques = (p.c.turno_partido && !p.forcedTurno)
-        ? partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot)
-        : null;
-      if (bloques) {
-        bloques.forEach((b, i) => {
+      // El motor parte el turno (dos bloques, almuerzo + noche) cuando cubre MÁS
+      // demanda que un bloque único (dos picos con valle en medio). Si no, uno.
+      // No se parte a quien tiene turno fijo (admin / restricción).
+      const unico = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
+      const partido = p.forcedTurno ? null : partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
+      if (partido && partido.score > (unico.score ?? 0)) {
+        partido.bloques.forEach((b, i) => {
           turnos.push({ usuario_id: p.c.id, fecha: fechas[dia], hora_inicio: numeroAHora(b.start), hora_fin: numeroAHora(b.start + b.len), orden: i });
           descontar(p.c.rol_id, b.start, b.start + b.len);
         });
         continue;
       }
-
-      const { start } = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
       turnos.push({
         usuario_id: p.c.id, fecha: fechas[dia],
-        hora_inicio: numeroAHora(start), hora_fin: numeroAHora(start + L), orden: 0,
+        hora_inicio: numeroAHora(unico.start), hora_fin: numeroAHora(unico.start + L), orden: 0,
       });
-      descontar(p.c.rol_id, start, start + L);
+      descontar(p.c.rol_id, unico.start, unico.start + L);
     }
   }
 
