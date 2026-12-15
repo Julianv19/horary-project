@@ -398,8 +398,9 @@ export async function reporte(sedeId, semanaInicio) {
 
     // Detalle por colaborador: cobertura fraccionada por hora, segmentos y total.
     (detalleDia[dia] ??= new Map());
-    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), cob: {}, seg: [], dur: 0 });
+    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), cob: {}, seg: [], dur: 0, editado: false });
     const det = detalleDia[dia].get(t.usuario_id);
+    if (t.editado_manual) det.editado = true;
     const fIni = horaANumero(t.hora_inicio);
     const fFin = horaANumero(t.hora_fin);
     for (let h = ini; h < fin; h++) {
@@ -577,7 +578,7 @@ export async function reporte(sedeId, semanaInicio) {
       for (const h of horasGlobal) marcas[h] = Math.round((info.cob?.[h] || 0) * 2) / 2; // 0, 0.5 o 1
       areasMap.get(c.area).colaboradores.push({
         nombre: c.nombre, rol_color: c.color, esDescanso: false, ausente: null,
-        marcas, totalHoras: info.dur,
+        marcas, totalHoras: info.dur, editado: !!info.editado,
       });
     }
     const areas = [...areasMap.values()].sort((a, b) => a.orden - b.orden).map((g) => {
@@ -594,10 +595,17 @@ export async function reporte(sedeId, semanaInicio) {
     detallePorDia.push({ areas, totalHora, totalHorasDia, descansan });
   }
 
+  // Turnos crudos (con id) para la edición manual desde la vista.
+  const turnosEdit = turnos.map((t) => ({
+    id: t.id, usuario_id: t.usuario_id, nombre: t.usuario, rol: t.rol, area: t.area,
+    fecha: t.fecha, hora_inicio: t.hora_inicio, hora_fin: t.hora_fin,
+    editado: !!t.editado_manual,
+  }));
+
   return {
     programacion: prog, fechas, porDia, colaboradores: colabList,
     resumenColaboradores, horas: horasGlobal, diasSemana: DIAS,
-    coberturaReq, aforoReal, detallePorDia,
+    coberturaReq, aforoReal, detallePorDia, turnos: turnosEdit,
   };
 }
 

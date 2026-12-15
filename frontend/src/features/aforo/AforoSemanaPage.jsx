@@ -116,6 +116,7 @@ function AreaBloque({ area, horas }) {
         <tr key={c.nombre}>
           <th className="grid__rowhead grid__rowhead--colab">
             <span className="swatch" style={{ background: c.rol_color || '#ccc' }} /> {c.nombre}
+            {c.editado && <span className="pill edit" title="Turno editado a mano"> ✎</span>}
           </th>
           {horas.map((h) => {
             const m = c.marcas[h];
@@ -137,6 +138,93 @@ function AreaBloque({ area, horas }) {
         </tr>
       ))}
     </>
+  );
+}
+
+// Editor manual de los turnos de un día: cambiar colaborador/horas, eliminar
+// (descanso) o añadir (asignación). La validación obligatoria vive en el backend.
+function EditorDia({ fecha, turnos, colaboradores, sede, semana, publicada, onChange }) {
+  const [error, setError] = useState('');
+  const [ediciones, setEdiciones] = useState({});
+  const [nuevo, setNuevo] = useState({ usuario_id: '', hora_inicio: '', hora_fin: '' });
+  const [ocupado, setOcupado] = useState(false);
+
+  const delDia = turnos.filter((t) => t.fecha === fecha);
+
+  const correr = async (fn) => {
+    setError('');
+    setOcupado(true);
+    try {
+      await fn();
+      setEdiciones({});
+      setNuevo({ usuario_id: '', hora_inicio: '', hora_fin: '' });
+      onChange();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (publicada) {
+    return <p className="muted">Vuelve el horario a borrador para editar los turnos.</p>;
+  }
+
+  const valorDe = (t) => ediciones[t.id] ?? { usuario_id: t.usuario_id, hora_inicio: t.hora_inicio, hora_fin: t.hora_fin };
+  const setCampo = (id, campo, valor) =>
+    setEdiciones((e) => ({ ...e, [id]: { ...valorDe(delDia.find((t) => t.id === id)), ...e[id], [campo]: valor } }));
+
+  return (
+    <div className="editor-dia">
+      <h4>Editar turnos de este día</h4>
+      {error && <Alert type="error">{error}</Alert>}
+      <div className="grid-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>Colaborador</th><th>Entra</th><th>Sale</th><th /></tr>
+          </thead>
+          <tbody>
+            {delDia.map((t) => {
+              const v = valorDe(t);
+              return (
+                <tr key={t.id}>
+                  <td>
+                    <select value={v.usuario_id} onChange={(e) => setCampo(t.id, 'usuario_id', Number(e.target.value))}>
+                      {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                    </select>
+                    {t.editado && <span className="pill edit" title="Editado a mano"> ✎</span>}
+                  </td>
+                  <td><input type="time" value={v.hora_inicio} onChange={(e) => setCampo(t.id, 'hora_inicio', e.target.value)} /></td>
+                  <td><input type="time" value={v.hora_fin} onChange={(e) => setCampo(t.id, 'hora_fin', e.target.value)} /></td>
+                  <td className="data-table__actions">
+                    <Button variant="ghost" disabled={ocupado} onClick={() => correr(() => aforoApi.editarTurno(t.id, v))}>Guardar</Button>
+                    <Button variant="ghost" disabled={ocupado} onClick={() => correr(() => aforoApi.eliminarTurno(t.id))}>Quitar</Button>
+                  </td>
+                </tr>
+              );
+            })}
+            {delDia.length === 0 && (
+              <tr><td colSpan={4} className="muted">Nadie asignado este día.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <form
+        className="pre-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          correr(() => aforoApi.crearTurno({ sede_id: Number(sede), semana, fecha, usuario_id: Number(nuevo.usuario_id), hora_inicio: nuevo.hora_inicio, hora_fin: nuevo.hora_fin }));
+        }}
+      >
+        <select value={nuevo.usuario_id} onChange={(e) => setNuevo({ ...nuevo, usuario_id: e.target.value })} required>
+          <option value="">Añadir colaborador…</option>
+          {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+        <input type="time" value={nuevo.hora_inicio} onChange={(e) => setNuevo({ ...nuevo, hora_inicio: e.target.value })} required aria-label="Entra" />
+        <input type="time" value={nuevo.hora_fin} onChange={(e) => setNuevo({ ...nuevo, hora_fin: e.target.value })} required aria-label="Sale" />
+        <Button type="submit" variant="ghost" disabled={ocupado}>Añadir turno</Button>
+      </form>
+    </div>
   );
 }
 
@@ -340,6 +428,15 @@ export default function AforoSemanaPage() {
               {data.diasSemana[diaActivo]} · {data.fechas[diaActivo]}
             </h3>
             <DetalleDia detalle={data.detallePorDia[diaActivo]} horas={data.horas} />
+            <EditorDia
+              fecha={data.fechas[diaActivo]}
+              turnos={data.turnos || []}
+              colaboradores={data.colaboradores || []}
+              sede={res.sedeId}
+              semana={res.semana}
+              publicada={estado === 'PUBLICADA'}
+              onChange={cargar}
+            />
           </section>
         </>
       )}

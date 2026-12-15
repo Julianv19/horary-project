@@ -3,11 +3,17 @@
 // =====================================================================
 import Sede from '../../models/sede.js';
 import Programacion from '../../models/programacion.js';
+import Usuario from '../../models/usuario.js';
+import Restriccion from '../../models/restriccion.js';
 import * as aforo from '../../services/aforoService.js';
 import { lunesDe, toYMD, parseYMD, addDays } from '../../lib/fechas.js';
+import { validarTurnoManual } from '../../lib/restricciones.js';
 import { documento } from '../../lib/csv.js';
 import { bufferAforo } from '../../lib/excel.js';
 import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
+
+// Comprueba que la fecha cae en la semana (lunes..domingo) de esa programación.
+const enSemana = (semana, fecha) => fecha >= semana && fecha <= toYMD(addDays(parseYMD(semana), 6));
 
 const semanaPorDefecto = () => lunesDe(toYMD(new Date()));
 
@@ -131,4 +137,59 @@ export async function exportXlsx(req, res) {
   res.send(Buffer.from(buf));
 }
 
-export default { index, reporte, generar, publicar, exportCsv, exportXlsx };
+// ---- Edición manual de turnos --------------------------------------
+// Valida colaborador, sede y restricciones obligatorias; el turno queda
+// marcado editado_manual = 1. No se puede editar una programación publicada.
+
+// Carga el colaborador y valida sede + restricciones para el turno pedido.
+async function validarColaboradorTurno(req, sedeId, { usuario_id, fecha, hora_inicio, hora_fin }) {
+  const usuario = await Usuario.find(Number(usuario_id));
+  if (!usuario || !puedeSede(req, usuario.sede_id)) return { error: 403, msg: 'Colaborador fuera de tu alcance.' };
+  if (usuario.sede_id !== sedeId) return { error: 400, msg: 'El colaborador no pertenece a esta sede.' };
+  const restr = await Restriccion.porUsuario(usuario.id);
+  const v = validarTurnoManual(usuario, restr, fecha, hora_inicio, hora_fin);
+  if (!v.ok) return { error: 400, msg: v.error };
+  return { usuario };
+}
+
+export async function crearTurno(req, res) {
+  const sedeId = sedeEfectiva(req, req.body.sede_id);
+  const semana = lunesDe(req.body.semana);
+  const { usuario_id, fecha, hora_inicio, hora_fin } = req.body;
+  if (!usuario_id || !fecha || !hora_inicio || !hora_fin) return res.status(400).json({ error: 'Faltan datos del turno.' });
+  if (!enSemana(semana, fecha)) return res.status(400).json({ error: 'La fecha no pertenece a esa semana.' });
+  const prog = await Programacion.find(sedeId, semana);
+  if (!prog) return res.status(404).json({ error: 'No hay horario generado para esa semana.' });
+  if (prog.estado === 'PUBLICADA') return res.status(409).json({ error: 'La semana está publicada. Despublícala antes de editar.' });
+  const chk = await validarColaboradorTurno(req, sedeId, { usuario_id, fecha, hora_inicio, hora_fin });
+  if (chk.error) return res.status(chk.error).json({ error: chk.msg });
+  await Programacion.agregarTurnoManual({ programacion_id: prog.id, usuario_id: Number(usuario_id), fecha, hora_inicio, hora_fin });
+  res.json({ ok: true });
+}
+
+export async function editarTurno(req, res) {
+  const t = await Programacion.turnoPorId(Number(req.params.id));
+  if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
+  if (!puedeSede(req, t.prog_sede_id)) return res.status(403).json({ error: 'Turno fuera de tu alcance.' });
+  if (t.prog_estado === 'PUBLICADA') return res.status(409).json({ error: 'La semana está publicada. Despublícala antes de editar.' });
+  const usuario_id = req.body.usuario_id ?? t.usuario_id;
+  const fecha = req.body.fecha ?? t.fecha;
+  const hora_inicio = req.body.hora_inicio ?? t.hora_inicio;
+  const hora_fin = req.body.hora_fin ?? t.hora_fin;
+  if (!enSemana(t.prog_semana, fecha)) return res.status(400).json({ error: 'La fecha no pertenece a esa semana.' });
+  const chk = await validarColaboradorTurno(req, t.prog_sede_id, { usuario_id, fecha, hora_inicio, hora_fin });
+  if (chk.error) return res.status(chk.error).json({ error: chk.msg });
+  await Programacion.actualizarTurno(t.id, { usuario_id: Number(usuario_id), fecha, hora_inicio, hora_fin });
+  res.json({ ok: true });
+}
+
+export async function eliminarTurno(req, res) {
+  const t = await Programacion.turnoPorId(Number(req.params.id));
+  if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
+  if (!puedeSede(req, t.prog_sede_id)) return res.status(403).json({ error: 'Turno fuera de tu alcance.' });
+  if (t.prog_estado === 'PUBLICADA') return res.status(409).json({ error: 'La semana está publicada. Despublícala antes de editar.' });
+  await Programacion.eliminarTurno(t.id);
+  res.json({ ok: true });
+}
+
+export default { index, reporte, generar, publicar, exportCsv, exportXlsx, crearTurno, editarTurno, eliminarTurno };

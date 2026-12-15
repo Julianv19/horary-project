@@ -138,8 +138,11 @@ CREATE TABLE IF NOT EXISTS turno (
   fecha            TEXT    NOT NULL,
   hora_inicio      TEXT    NOT NULL,
   hora_fin         TEXT    NOT NULL,
-  orden            INTEGER NOT NULL DEFAULT 0
+  orden            INTEGER NOT NULL DEFAULT 0,
+  editado_manual   INTEGER NOT NULL DEFAULT 0   -- 1 = ajustado a mano por un admin (se pierde al regenerar)
 );
+-- Para bases existentes (idempotente):
+ALTER TABLE turno ADD COLUMN IF NOT EXISTS editado_manual INTEGER NOT NULL DEFAULT 0;
 
 -- ---------------------------------------------------------------------
 --  AUSENCIA  (descanso, licencia, incapacidad, vacaciones)

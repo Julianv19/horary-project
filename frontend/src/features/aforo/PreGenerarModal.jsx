@@ -153,6 +153,7 @@ export default function PreGenerarModal({ sedeId, semana, periodo = 7, generando
           </form>
         </section>
 
+        <p className="muted">Generar reemplaza el horario existente de {nDias === 14 ? 'las dos semanas' : 'la semana'} y descarta los ajustes manuales que tenga.</p>
         <div className="dialog__actions">
           <button className="btn btn--ghost" onClick={onCancel}>Cancelar</button>
           <button className="btn" onClick={onConfirm} disabled={generando}>

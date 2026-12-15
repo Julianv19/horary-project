@@ -45,6 +45,37 @@ export const Programacion = {
     ).run(programacionId, usuarioId, fecha);
   },
 
+  // Un turno con la sede de su programación y la sede del colaborador (para guardas).
+  async turnoPorId(id) {
+    return db.prepare(`
+      SELECT tu.*, p.sede_id AS prog_sede_id, p.estado AS prog_estado, p.semana_inicio AS prog_semana, u.sede_id AS usuario_sede_id
+      FROM turno tu
+      JOIN programacion p ON p.id = tu.programacion_id
+      JOIN usuario u ON u.id = tu.usuario_id
+      WHERE tu.id = ?
+    `).get(id);
+  },
+
+  // Edición manual de un turno existente (marca editado_manual = 1).
+  async actualizarTurno(id, { usuario_id, fecha, hora_inicio, hora_fin }) {
+    return db.prepare(`
+      UPDATE turno SET usuario_id = ?, fecha = ?, hora_inicio = ?, hora_fin = ?, editado_manual = 1
+      WHERE id = ?
+    `).run(usuario_id, fecha, hora_inicio, hora_fin, id);
+  },
+
+  async eliminarTurno(id) {
+    return db.prepare('DELETE FROM turno WHERE id = ?').run(id);
+  },
+
+  // Alta manual de un turno (marca editado_manual = 1).
+  async agregarTurnoManual(t) {
+    return db.prepare(`
+      INSERT INTO turno (programacion_id, usuario_id, fecha, hora_inicio, hora_fin, orden, editado_manual)
+      VALUES (?, ?, ?, ?, ?, 0, 1)
+    `).run(t.programacion_id, t.usuario_id, t.fecha, t.hora_inicio, t.hora_fin);
+  },
+
   async insertarTurno(t) {
     return db.prepare(`
       INSERT INTO turno (programacion_id, usuario_id, fecha, hora_inicio, hora_fin, orden)

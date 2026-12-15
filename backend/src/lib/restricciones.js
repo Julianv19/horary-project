@@ -1,5 +1,5 @@
 // Restricciones individuales de colaboradores y utilidades para el generador.
-import { horaANumero } from './fechas.js';
+import { horaANumero, numeroAHora, parseYMD, diaSemanaLunes0 } from './fechas.js';
 
 // Hora que separa "mañana" de "tarde-noche".
 export const PM_SPLIT = 16;
@@ -104,8 +104,29 @@ export function evaluarRestricciones(lista, ctx) {
   return { bloqueado, ventana: [o, Math.max(o, c)], turnoFijo };
 }
 
+// Valida un turno editado/creado a mano contra las reglas OBLIGATORIAS del
+// colaborador: disponibilidad del día (vacaciones/día no disponible), franja
+// permitida y turno fijo. No impone reglas blandas (demanda, sugerencias): el
+// admin puede ajustar la operación a mano. `usuario` trae restriccion_tipo/turno;
+// `restr` son sus restricciones activas de la tabla restriccion.
+export function validarTurnoManual(usuario, restr, fecha, horaInicio, horaFin) {
+  const hi = horaANumero(horaInicio);
+  const hf = horaANumero(horaFin);
+  if (!(hf > hi)) return { ok: false, error: 'La hora de fin debe ser posterior a la de inicio.' };
+  const diaSemana = diaSemanaLunes0(parseYMD(fecha));
+  const ev = evaluarRestricciones(restr || [], { diaSemana, fecha, open: 0, close: 24 });
+  if (ev.bloqueado) return { ok: false, error: 'El colaborador no está disponible ese día (vacaciones o día no disponible).' };
+  if (hi < ev.ventana[0] || hf > ev.ventana[1]) {
+    return { ok: false, error: `El turno queda fuera de su franja disponible (${numeroAHora(ev.ventana[0])}–${numeroAHora(ev.ventana[1])}).` };
+  }
+  const te = turnoEfectivo(usuario);
+  if (te === 'MANANA' && hf > PM_SPLIT) return { ok: false, error: 'El colaborador tiene turno fijo de mañana.' };
+  if (te === 'TARDE_NOCHE' && hi < PM_SPLIT) return { ok: false, error: 'El colaborador tiene turno fijo de tarde-noche.' };
+  return { ok: true };
+}
+
 export default {
   PM_SPLIT, RESTRICCION_TIPOS, RESTRICCION_TURNOS,
   etiquetaTipo, turnoEfectivo, esObligatoria, ventanaTurno, ventanaColaborador,
-  evaluarRestricciones,
+  evaluarRestricciones, validarTurnoManual,
 };

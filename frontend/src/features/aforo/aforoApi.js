@@ -15,6 +15,9 @@ export const aforoApi = {
   reporte: (sedeId, semana) => api.get(`/aforo/reporte${qs({ sede: sedeId, semana })}`),
   generar: (body) => api.post('/aforo/generar', body),
   publicar: (body) => api.post('/aforo/publicar', body),
+  crearTurno: (body) => api.post('/aforo/turno', body),
+  editarTurno: (id, body) => api.put(`/aforo/turno/${id}`, body),
+  eliminarTurno: (id) => api.del(`/aforo/turno/${id}`),
   exportUrl: (sedeId, semana) => `${API_BASE}/aforo/export.csv${qs({ sede: sedeId, semana })}`,
   exportXlsxUrl: (sedeId, semana) => `${API_BASE}/aforo/export.xlsx${qs({ sede: sedeId, semana })}`,
 };

@@ -71,6 +71,9 @@ api.get('/aforo/export.xlsx', requireAdmin, aforoApi.exportXlsx);
 api.get('/aforo', requireAdmin, aforoApi.index);
 api.post('/aforo/generar', requireAdmin, aforoApi.generar);
 api.post('/aforo/publicar', requireAdmin, aforoApi.publicar);
+api.post('/aforo/turno', requireAdmin, aforoApi.crearTurno);
+api.put('/aforo/turno/:id', requireAdmin, aforoApi.editarTurno);
+api.delete('/aforo/turno/:id', requireAdmin, aforoApi.eliminarTurno);
 
 // --- Sugerencias y solicitudes previas ---  (/opciones antes de /:id)
 api.get('/sugerencias/opciones', requireAdmin, sugerenciasApi.opciones);
