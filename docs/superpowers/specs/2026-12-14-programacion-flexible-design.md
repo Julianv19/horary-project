@@ -65,14 +65,22 @@ verificación): (1) rotación, (2) periodo 7/15, (3) edición manual.
   se puede añadir después si A no basta.
 
 ### Feature 2 — Periodo 7/15
-- **A (elegido): parametrizar el nº de días.** `programacion` gana columna
-  `dias` (7 por defecto). `fechasSemana(inicio)` → generar la lista según `dias`;
-  los bucles `0..6` de `generar`/`reporte`/`validar` pasan a `fechas.length`;
-  el objetivo de horas se prorratea ×(dias/7). Una sola fila de `programacion`
-  cubre los 14 días. Reusa toda la vista y modelo; la clave `UNIQUE(sede,
-  semana_inicio)` sigue valiendo.
-- **B (descartado): dos programaciones semanales enlazadas.** Duplica estado y
-  complica reporte/horas repartidas entre dos filas.
+- **B (ELEGIDO tras recon): quincena = 2 semanas consecutivas.** La quincena
+  genera `semana` y `semana+7`, cada una una programación normal de 7 días. La
+  regla de horas se cumple **por construcción** (cada semana apunta a su jornada
+  semanal → 2 semanas = 2× semanal, equilibrado por semana, sin concentrar). La
+  rotación ya rota entre semanas (`semanaIdx`). Reporte, exports y vista quedan
+  **intactos**; se navega entre semana 1 ↔ semana 2. Único cambio backend: el
+  controlador `generar` itera sobre las 2 semanas cuando `dias === 15`. Frontend:
+  selector 7/15 en el formulario y ventana de descansos de 14 días en el modal.
+  Sin columna nueva ni refactor de reporte. (Elegido por el usuario el 2026-12-15
+  tras ver que A era mucho más invasivo.)
+- **A (descartado): parametrizar el nº de días a una sola programación de 14.**
+  Reescribe `reporte`, los dos exports (CSV/Excel) y la vista a N columnas; mucho
+  más código y riesgo de regresión. Da una rejilla única de 14 días, que B no da
+  (B muestra dos vistas de 7).
+
+  Nota: publicar sigue siendo por semana (se publica cada semana desde la vista).
 
 ### Feature 3 — Edición manual
 - **A (elegido): flag + endpoints de edición por turno.** `turno` gana

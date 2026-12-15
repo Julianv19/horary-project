@@ -17,6 +17,7 @@ export default function AforoIndexPage() {
   const [sedeId, setSedeId] = useState('');
   const [semana, setSemana] = useState('');
   const [rotarDomingos, setRotarDomingos] = useState(false);
+  const [periodo, setPeriodo] = useState(7);
   const [error, setError] = useState('');
   const [generando, setGenerando] = useState(false);
   const [mostrarPrevio, setMostrarPrevio] = useState(false);
@@ -52,7 +53,7 @@ export default function AforoIndexPage() {
     setError('');
     setGenerando(true);
     try {
-      await aforoApi.generar({ sede_id: Number(sedeId), semana, rotarDomingos });
+      await aforoApi.generar({ sede_id: Number(sedeId), semana, rotarDomingos, dias: periodo });
       navigate(`/aforo/ver?sede=${sedeId}&semana=${semana}`);
     } catch (err) {
       setError(err.message);
@@ -93,6 +94,14 @@ export default function AforoIndexPage() {
             <label className="field">
               <span>Semana (lunes)</span>
               <input type="date" value={semana} onChange={(e) => setSemana(e.target.value)} required />
+            </label>
+
+            <label className="field">
+              <span>Periodo</span>
+              <select value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}>
+                <option value={7}>7 días (1 semana)</option>
+                <option value={15}>15 días (quincena · 2 semanas)</option>
+              </select>
             </label>
           </div>
 
@@ -152,6 +161,7 @@ export default function AforoIndexPage() {
         <PreGenerarModal
           sedeId={sedeId}
           semana={semana}
+          periodo={periodo}
           generando={generando}
           onCancel={() => setMostrarPrevio(false)}
           onConfirm={generar}

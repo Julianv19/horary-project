@@ -13,16 +13,17 @@ import Alert from '../../shared/components/Alert.jsx';
 
 const demandaApi = makeResourceApi('demanda');
 
-function fechasDeSemana(lunes) {
+function fechasDeSemana(lunes, nDias = 7) {
   if (!lunes) return [];
   const [y, m, d] = lunes.split('-').map(Number);
   const base = Date.UTC(y, m - 1, d);
-  return Array.from({ length: 7 }, (_, i) => new Date(base + i * 86400000).toISOString().slice(0, 10));
+  return Array.from({ length: nDias }, (_, i) => new Date(base + i * 86400000).toISOString().slice(0, 10));
 }
 
 const DEMANDA_VACIA = { dia_semana: '', hora_inicio: '', hora_fin: '', rol_id: '', personas: 2, prioridad: 'ALTA' };
 
-export default function PreGenerarModal({ sedeId, semana, generando, onCancel, onConfirm }) {
+export default function PreGenerarModal({ sedeId, semana, periodo = 7, generando, onCancel, onConfirm }) {
+  const nDias = Number(periodo) === 15 ? 14 : 7;
   const [opciones, setOpciones] = useState(null);
   const [demanda, setDemanda] = useState([]);
   const [descansos, setDescansos] = useState([]);
@@ -30,7 +31,7 @@ export default function PreGenerarModal({ sedeId, semana, generando, onCancel, o
   const [dem, setDem] = useState(DEMANDA_VACIA);
   const [des, setDes] = useState({ usuario_id: '', fecha: '' });
 
-  const fechas = useMemo(() => fechasDeSemana(semana), [semana]);
+  const fechas = useMemo(() => fechasDeSemana(semana, nDias), [semana, nDias]);
 
   const cargar = async () => {
     const [ops, listaDem, listaDes] = await Promise.all([
@@ -38,7 +39,7 @@ export default function PreGenerarModal({ sedeId, semana, generando, onCancel, o
     ]);
     setOpciones(ops);
     setDemanda(listaDem.filter((x) => x.sede_id === Number(sedeId)));
-    setDescansos(listaDes.filter((x) => x.fecha >= fechas[0] && x.fecha <= fechas[6]));
+    setDescansos(listaDes.filter((x) => x.fecha >= fechas[0] && x.fecha <= fechas[nDias - 1]));
   };
 
   useEffect(() => {
@@ -90,6 +91,9 @@ export default function PreGenerarModal({ sedeId, semana, generando, onCancel, o
     <div className="dialog-scrim" onClick={onCancel} role="presentation">
       <div className="dialog dialog--wide" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <h3 className="dialog__title">Antes de generar — revisa demanda y descansos</h3>
+        {nDias === 14 && (
+          <Alert type="info">Quincena: se generarán 2 semanas (14 días), cada una con las horas de su jornada.</Alert>
+        )}
         {error && <Alert type="error">{error}</Alert>}
 
         <section className="pre-sec">
@@ -144,7 +148,7 @@ export default function PreGenerarModal({ sedeId, semana, generando, onCancel, o
               <option value="">Colaborador</option>
               {usuarios.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
             </select>
-            <input type="date" min={fechas[0]} max={fechas[6]} value={des.fecha} onChange={(e) => setDes({ ...des, fecha: e.target.value })} required />
+            <input type="date" min={fechas[0]} max={fechas[nDias - 1]} value={des.fecha} onChange={(e) => setDes({ ...des, fecha: e.target.value })} required />
             <Button type="submit" variant="ghost">Añadir descanso</Button>
           </form>
         </section>

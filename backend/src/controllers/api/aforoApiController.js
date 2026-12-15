@@ -4,7 +4,7 @@
 import Sede from '../../models/sede.js';
 import Programacion from '../../models/programacion.js';
 import * as aforo from '../../services/aforoService.js';
-import { lunesDe, toYMD } from '../../lib/fechas.js';
+import { lunesDe, toYMD, parseYMD, addDays } from '../../lib/fechas.js';
 import { documento } from '../../lib/csv.js';
 import { bufferAforo } from '../../lib/excel.js';
 import { sedeEfectiva, puedeSede } from '../../lib/scope.js';
@@ -43,13 +43,23 @@ export async function reporte(req, res) {
 export async function generar(req, res) {
   const sedeId = sedeEfectiva(req, req.body.sede_id);
   const semana = lunesDe(req.body.semana);
-  const existente = await Programacion.find(sedeId, semana);
-  if (existente && existente.estado === 'PUBLICADA') {
-    return res.status(409).json({ error: 'La semana está publicada. Despublícala antes de regenerar.' });
+  // Quincena (15 días) = 2 semanas consecutivas; cada una respeta su jornada semanal.
+  const semanas = Number(req.body.dias) === 15
+    ? [semana, toYMD(addDays(parseYMD(semana), 7))]
+    : [semana];
+  for (const s of semanas) {
+    const ex = await Programacion.find(sedeId, s);
+    if (ex && ex.estado === 'PUBLICADA') {
+      return res.status(409).json({ error: `La semana del ${s} está publicada. Despublícala antes de regenerar.` });
+    }
   }
   try {
-    const { totalTurnos } = await aforo.generar(sedeId, semana, { rotarDomingos: !!req.body.rotarDomingos });
-    res.json({ ok: true, totalTurnos, semana });
+    let totalTurnos = 0;
+    for (const s of semanas) {
+      const r = await aforo.generar(sedeId, s, { rotarDomingos: !!req.body.rotarDomingos });
+      totalTurnos += r.totalTurnos;
+    }
+    res.json({ ok: true, totalTurnos, semana, semanas });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
