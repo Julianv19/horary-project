@@ -160,6 +160,69 @@ export function partirJornada(wOpen, wClose, L, remHora, nth = 0, rot = 0) {
   };
 }
 
+// Parte el turno `t` de `turnosDia` para marcar su tramo [bi,bf) como barra
+// (cubre_barra=1); el resto del turno queda con el rol normal. Muta turnosDia.
+function marcarBarraEnTurno(turnosDia, t, bi, bf) {
+  const ts = horaANumero(t.hora_inicio), te = horaANumero(t.hora_fin);
+  turnosDia.splice(turnosDia.indexOf(t), 1);
+  const base = { usuario_id: t.usuario_id, fecha: t.fecha };
+  if (ts < bi) turnosDia.push({ ...base, hora_inicio: numeroAHora(ts), hora_fin: numeroAHora(bi), orden: 0, cubre_barra: 0 });
+  turnosDia.push({ ...base, hora_inicio: numeroAHora(bi), hora_fin: numeroAHora(bf), orden: 0, cubre_barra: 1 });
+  if (bf < te) turnosDia.push({ ...base, hora_inicio: numeroAHora(bf), hora_fin: numeroAHora(te), orden: 0, cubre_barra: 0 });
+}
+
+// Reparte la cobertura de barra de UN día: el titular (rol barra) cubre su bloque;
+// cada tramo que él no cubre lo toma un apto que YA trabaja ese tramo (se marca ese
+// tramo de su turno como barra, partiendo el turno si hace falta). Devuelve los
+// tramos de barra que quedaron SIN cubrir, como [desde, hasta] en horas. Muta turnosDia.
+export function reforzarBarra(turnosDia, titularIds, aptoIds, open, close) {
+  if (close - open <= 0) return [];
+  const cubierto = new Array(close - open).fill(false);
+  for (const t of turnosDia) {
+    if (!titularIds.has(t.usuario_id)) continue;
+    for (let h = Math.max(open, horaANumero(t.hora_inicio)); h < Math.min(close, horaANumero(t.hora_fin)); h++) cubierto[h - open] = true;
+  }
+  // Huecos contiguos que el titular no cubre.
+  const huecos = [];
+  for (let h = open; h < close;) {
+    if (cubierto[h - open]) { h++; continue; }
+    let f = h; while (f < close && !cubierto[f - open]) f++;
+    huecos.push([h, f]); h = f;
+  }
+  const avisos = [];
+  for (const [hi, hf] of huecos) {
+    let cur = hi;
+    while (cur < hf) {
+      // Mejor apto disponible desde `cur`: empieza ≤ cur y llega lo más lejos posible.
+      let best = null, bestEnd = cur;
+      for (const id of aptoIds) for (const t of turnosDia) {
+        if (t.usuario_id !== id || t.cubre_barra) continue;
+        const ts = horaANumero(t.hora_inicio), te = horaANumero(t.hora_fin);
+        if (ts <= cur && ts < hf && te > bestEnd) { best = t; bestEnd = Math.min(te, hf); }
+      }
+      if (!best) { // nadie cubre desde cur → avanzar al próximo inicio de apto y avisar el hueco
+        let next = hf;
+        for (const id of aptoIds) for (const t of turnosDia) {
+          if (t.usuario_id !== id || t.cubre_barra) continue;
+          const ts = horaANumero(t.hora_inicio);
+          if (ts > cur && ts < next) next = ts;
+        }
+        avisos.push([cur, next]); cur = next; continue;
+      }
+      marcarBarraEnTurno(turnosDia, best, cur, bestEnd);
+      cur = bestEnd;
+    }
+  }
+  // Renumerar `orden` por persona/día según hora de inicio (los partidos quedan 0,1,2…).
+  const porUsuario = {};
+  for (const t of turnosDia) (porUsuario[t.usuario_id] ??= []).push(t);
+  for (const arr of Object.values(porUsuario)) {
+    arr.sort((a, b) => horaANumero(a.hora_inicio) - horaANumero(b.hora_inicio));
+    arr.forEach((t, i) => { t.orden = i; });
+  }
+  return avisos;
+}
+
 // ---- Generación -----------------------------------------------------
 //  JERARQUÍA DE REGLAS (de mayor a menor prioridad; req 9). Una condición
 //  obligatoria nunca se incumple para satisfacer una de menor prioridad:
@@ -307,6 +370,11 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
   });
 
   const turnos = [];
+  // Refuerzo de barra (solo donde la sede opera barra): el titular cubre su bloque
+  // y un apto cubre el tramo que él no toca. Avisos de barra sin cubrir.
+  const esBarra = (rol) => /barra/i.test(rol || '');
+  const haBarra = colaboradores.some((c) => esBarra(c.rol));
+  const avisosBarra = [];
 
   for (let dia = 0; dia < 7; dia++) {
     const hor = horarios[dia];
@@ -315,6 +383,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
     const close = Math.ceil(horaANumero(hor.cierre));
     const operLen = close - open;
     if (operLen <= 0) continue;
+    const turnosDia = [];
 
     // Demanda pendiente por rol → {hora: n}
     const rem = {};
@@ -352,7 +421,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       // Con patrón: colocar sus bloques (soporta turnos partidos).
       if (p.patron) {
         for (const b of (p.patron[dia] || [])) {
-          turnos.push({
+          turnosDia.push({
             usuario_id: p.c.id, fecha: fechas[dia],
             hora_inicio: b.hora_inicio, hora_fin: b.hora_fin, orden: b.orden,
           });
@@ -381,17 +450,31 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
         : partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
       if (partido && partido.score > (unico.score ?? 0)) {
         partido.bloques.forEach((b, i) => {
-          turnos.push({ usuario_id: p.c.id, fecha: fechas[dia], hora_inicio: numeroAHora(b.start), hora_fin: numeroAHora(b.start + b.len), orden: i });
+          turnosDia.push({ usuario_id: p.c.id, fecha: fechas[dia], hora_inicio: numeroAHora(b.start), hora_fin: numeroAHora(b.start + b.len), orden: i });
           descontar(p.c.rol_id, b.start, b.start + b.len);
         });
         continue;
       }
-      turnos.push({
+      turnosDia.push({
         usuario_id: p.c.id, fecha: fechas[dia],
         hora_inicio: numeroAHora(unico.start), hora_fin: numeroAHora(unico.start + L), orden: 0,
       });
       descontar(p.c.rol_id, unico.start, unico.start + L);
     }
+
+    // Pasada de continuidad de barra para este día.
+    if (haBarra) {
+      const titularIds = new Set(plan.filter((p) => esBarra(p.c.rol) && p.trabaja.has(dia)).map((p) => p.c.id));
+      const aptoIds = plan.filter((p) => p.c.apto_barra && !esBarra(p.c.rol) && p.trabaja.has(dia)).map((p) => p.c.id);
+      // Rotación simple para repartir el refuerzo entre los aptos.
+      const nAptos = aptoIds.length || 1;
+      const off = (((dia + semanaIdx) % nAptos) + nAptos) % nAptos;
+      const aptoRot = aptoIds.slice(off).concat(aptoIds.slice(0, off));
+      for (const [d, h] of reforzarBarra(turnosDia, titularIds, aptoRot, open, close)) {
+        avisosBarra.push({ fecha: fechas[dia], desde: numeroAHora(d), hasta: numeroAHora(h) });
+      }
+    }
+    turnos.push(...turnosDia);
   }
 
   // Persistir
@@ -399,7 +482,7 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
   await Programacion.limpiarTurnos(prog.id);
   await Programacion.insertarTurnos(prog.id, turnos);
 
-  return { programacion: prog, totalTurnos: turnos.length };
+  return { programacion: prog, totalTurnos: turnos.length, avisosBarra };
 }
 
 // ---- Reporte --------------------------------------------------------
@@ -456,9 +539,10 @@ export async function reporte(sedeId, semanaInicio) {
 
     // Detalle por colaborador: cobertura fraccionada por hora, segmentos y total.
     (detalleDia[dia] ??= new Map());
-    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), cob: {}, seg: [], dur: 0, editado: false });
+    if (!detalleDia[dia].has(t.usuario_id)) detalleDia[dia].set(t.usuario_id, { horas: new Set(), cob: {}, seg: [], dur: 0, editado: false, cubreBarra: false });
     const det = detalleDia[dia].get(t.usuario_id);
     if (t.editado_manual) det.editado = true;
+    if (t.cubre_barra) det.cubreBarra = true;
     const fIni = horaANumero(t.hora_inicio);
     const fFin = horaANumero(t.hora_fin);
     for (let h = ini; h < fin; h++) {
@@ -636,7 +720,7 @@ export async function reporte(sedeId, semanaInicio) {
       for (const h of horasGlobal) marcas[h] = Math.round((info.cob?.[h] || 0) * 2) / 2; // 0, 0.5 o 1
       areasMap.get(c.area).colaboradores.push({
         nombre: c.nombre, rol_color: c.color, esDescanso: false, ausente: null,
-        marcas, totalHoras: info.dur, editado: !!info.editado,
+        marcas, totalHoras: info.dur, editado: !!info.editado, cubreBarra: !!info.cubreBarra,
       });
     }
     const areas = [...areasMap.values()].sort((a, b) => a.orden - b.orden).map((g) => {
@@ -657,13 +741,38 @@ export async function reporte(sedeId, semanaInicio) {
   const turnosEdit = turnos.map((t) => ({
     id: t.id, usuario_id: t.usuario_id, nombre: t.usuario, rol: t.rol, area: t.area,
     fecha: t.fecha, hora_inicio: t.hora_inicio, hora_fin: t.hora_fin,
-    editado: !!t.editado_manual,
+    editado: !!t.editado_manual, cubreBarra: !!t.cubre_barra,
   }));
+
+  // Avisos de barra sin cubrir (tramos de la ventana del salón sin titular ni refuerzo).
+  const esBarraRol = (rol) => /barra/i.test(rol || '');
+  const rolDeUsuario = new Map(colaboradores.map((c) => [c.id, c.rol]));
+  const avisosBarra = [];
+  if (colaboradores.some((c) => esBarraRol(c.rol))) {
+    for (let dia = 0; dia < 7; dia++) {
+      const hor = horarios[dia]; if (!hor) continue;
+      const open = Math.floor(horaANumero(hor.apertura));
+      const close = Math.ceil(horaANumero(hor.cierre));
+      if (close <= open) continue;
+      const cub = new Array(close - open).fill(false);
+      for (const t of turnos) {
+        if (fechaADia[t.fecha] !== dia) continue;
+        if (!esBarraRol(rolDeUsuario.get(t.usuario_id)) && !t.cubre_barra) continue;
+        for (let h = Math.max(open, horaANumero(t.hora_inicio)); h < Math.min(close, horaANumero(t.hora_fin)); h++) cub[h - open] = true;
+      }
+      for (let h = open; h < close;) {
+        if (cub[h - open]) { h++; continue; }
+        let f = h; while (f < close && !cub[f - open]) f++;
+        avisosBarra.push({ fecha: fechas[dia], desde: numeroAHora(h), hasta: numeroAHora(f) });
+        h = f;
+      }
+    }
+  }
 
   return {
     programacion: prog, fechas, porDia, colaboradores: colabList,
     resumenColaboradores, horas: horasGlobal, diasSemana: DIAS,
-    coberturaReq, aforoReal, detallePorDia, turnos: turnosEdit,
+    coberturaReq, aforoReal, detallePorDia, turnos: turnosEdit, avisosBarra,
   };
 }
 

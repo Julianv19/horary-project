@@ -117,6 +117,7 @@ function AreaBloque({ area, horas }) {
           <th className="grid__rowhead grid__rowhead--colab">
             <span className="swatch" style={{ background: c.rol_color || '#ccc' }} /> {c.nombre}
             {c.editado && <span className="pill edit" title="Turno editado a mano"> ✎</span>}
+            {c.cubreBarra && <span className="pill" title="Cubre barra (refuerzo)"> 🍹 barra</span>}
           </th>
           {horas.map((h) => {
             const m = c.marcas[h];
@@ -193,6 +194,7 @@ function EditorDia({ fecha, turnos, colaboradores, sede, semana, publicada, onCh
                       {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                     </select>
                     {t.editado && <span className="pill edit" title="Editado a mano"> ✎</span>}
+                    {t.cubreBarra && <span className="pill" title="Cubre barra (refuerzo)"> 🍹</span>}
                   </td>
                   <td><input type="time" value={v.hora_inicio} onChange={(e) => setCampo(t.id, 'hora_inicio', e.target.value)} /></td>
                   <td><input type="time" value={v.hora_fin} onChange={(e) => setCampo(t.id, 'hora_fin', e.target.value)} /></td>
@@ -348,6 +350,16 @@ export default function AforoSemanaPage() {
               )}
             </div>
           </section>
+
+          {data.avisosBarra?.length > 0 && (
+            <Alert type="info">
+              <strong>Barra sin cubrir:</strong>{' '}
+              {data.avisosBarra
+                .map((a) => `${data.diasSemana[data.fechas.indexOf(a.fecha)] || a.fecha} ${a.desde}–${a.hasta}`)
+                .join(' · ')}
+              . Marca a algún colaborador como «puede cubrir barra» o ajústalo a mano.
+            </Alert>
+          )}
 
           <section className="card">
             <h2>Validación</h2>

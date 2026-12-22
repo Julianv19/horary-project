@@ -17,6 +17,7 @@ const EMPTY = {
   restriccion_turno: '',
   restriccion_obs: '',
   es_nuevo: false,
+  apto_barra: false,
   activo: true,
 };
 
@@ -40,6 +41,7 @@ export default function ColaboradorForm() {
             ...EMPTY,
             ...u,
             es_nuevo: !!u.es_nuevo,
+            apto_barra: !!u.apto_barra,
             activo: !!u.activo,
             restriccion_tipo: u.restriccion_tipo || 'NINGUNA',
             patron_id: u.patron_id ?? '',
@@ -104,6 +106,10 @@ export default function ColaboradorForm() {
         <label className="check">
           <input type="checkbox" checked={form.es_nuevo} onChange={(e) => set('es_nuevo', e.target.checked)} />
           En inducción (colaborador nuevo)
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={form.apto_barra} onChange={(e) => set('apto_barra', e.target.checked)} />
+          Puede cubrir barra (refuerzo cuando el titular no la cubre)
         </label>
         <label className="check">
           <input type="checkbox" checked={form.activo} onChange={(e) => set('activo', e.target.checked)} />

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mejorVentana, diasPermitidos, partirJornada, tieneValle } from '../src/services/aforoService.js';
+import { mejorVentana, diasPermitidos, partirJornada, tieneValle, reforzarBarra } from '../src/services/aforoService.js';
 import { esFestivo } from '../src/lib/fechas.js';
 
 test('esFestivo: festivos de Colombia (fijos, Ley Emiliani y Semana Santa)', () => {
@@ -50,6 +50,29 @@ test('partirJornada divide en dos bloques con hueco y conserva las horas', () =>
 test('partirJornada no parte si la jornada es corta o el día estrecho', () => {
   assert.equal(partirJornada(10, 22, 3, {}, 0, 0), null); // < 4h
   assert.equal(partirJornada(10, 16, 6, {}, 0, 0), null); // ventana de 6h (< 8)
+});
+
+// Refuerzo de barra: un apto cubre el tramo que el titular no toca.
+test('reforzarBarra: el apto cubre la apertura de barra cuando el titular cierra', () => {
+  const dia = [
+    { usuario_id: 1, hora_inicio: '15:00', hora_fin: '22:00', orden: 0 }, // titular cierra
+    { usuario_id: 2, hora_inicio: '10:00', hora_fin: '18:00', orden: 0 }, // apto abre
+  ];
+  const avisos = reforzarBarra(dia, new Set([1]), [2], 10, 22);
+  assert.equal(avisos.length, 0, 'no debe quedar barra sin cubrir');
+  const barra = dia.find((t) => t.cubre_barra);
+  assert.equal(barra.usuario_id, 2);
+  assert.equal(barra.hora_inicio, '10:00');
+  assert.equal(barra.hora_fin, '15:00'); // hasta que llega el titular
+  // el resto del turno del apto sigue con su rol normal
+  assert.ok(dia.some((t) => t.usuario_id === 2 && !t.cubre_barra && t.hora_inicio === '15:00'));
+});
+
+test('reforzarBarra: avisa cuando el titular descansa y nadie cubre el cierre', () => {
+  const dia = [{ usuario_id: 2, hora_inicio: '10:00', hora_fin: '18:00', orden: 0 }]; // apto, titular descansa
+  const avisos = reforzarBarra(dia, new Set(), [2], 10, 22);
+  assert.ok(dia.some((t) => t.usuario_id === 2 && t.cubre_barra && t.hora_inicio === '10:00' && t.hora_fin === '18:00'));
+  assert.deepEqual(avisos, [[18, 22]], 'el cierre 18–22 queda sin cubrir');
 });
 
 // tieneValle distingue demanda bimodal (parte) de un solo pico (no parte).

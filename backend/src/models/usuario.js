@@ -73,7 +73,7 @@ export const Usuario = {
   async paraProgramacion(sedeId) {
     return db.prepare(`
       SELECT  u.id, u.nombre, u.rol_id, u.patron_id,
-              u.restriccion_tipo, u.restriccion_turno, u.es_nuevo, u.turno_partido,
+              u.restriccion_tipo, u.restriccion_turno, u.es_nuevo, u.turno_partido, u.apto_barra,
               rol.nombre AS rol, area.nombre AS area, area.orden AS area_orden,
               jt.codigo AS jornada_codigo, jt.nombre AS jornada,
               jt.horas_dia_exactas, jt.horas_dia_min, jt.horas_dia_max,
@@ -89,22 +89,22 @@ export const Usuario = {
   async create(d) {
     return db.prepare(`
       INSERT INTO usuario (nombre, email, sede_id, rol_id, jornada_tipo_id, patron_id,
-                           restriccion_tipo, restriccion_turno, restriccion_obs, es_nuevo, turno_partido, activo)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                           restriccion_tipo, restriccion_turno, restriccion_obs, es_nuevo, turno_partido, apto_barra, activo)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       d.nombre?.trim(), d.email?.trim() || null,
       Number(d.sede_id), Number(d.rol_id), Number(d.jornada_tipo_id),
       d.patron_id ? Number(d.patron_id) : null,
       d.restriccion_tipo || 'NINGUNA', d.restriccion_turno || null,
       d.restriccion_obs?.trim() || null, d.es_nuevo ? 1 : 0,
-      d.turno_partido ? 1 : 0, d.activo ? 1 : 0
+      d.turno_partido ? 1 : 0, d.apto_barra ? 1 : 0, d.activo ? 1 : 0
     );
   },
   async update(id, d) {
     return db.prepare(`
       UPDATE usuario SET nombre = ?, email = ?, sede_id = ?, rol_id = ?,
              jornada_tipo_id = ?, patron_id = ?, restriccion_tipo = ?,
-             restriccion_turno = ?, restriccion_obs = ?, es_nuevo = ?, turno_partido = ?, activo = ?
+             restriccion_turno = ?, restriccion_obs = ?, es_nuevo = ?, turno_partido = ?, apto_barra = ?, activo = ?
       WHERE id = ?
     `).run(
       d.nombre?.trim(), d.email?.trim() || null,
@@ -112,7 +112,7 @@ export const Usuario = {
       d.patron_id ? Number(d.patron_id) : null,
       d.restriccion_tipo || 'NINGUNA', d.restriccion_turno || null,
       d.restriccion_obs?.trim() || null, d.es_nuevo ? 1 : 0,
-      d.turno_partido ? 1 : 0, d.activo ? 1 : 0, id
+      d.turno_partido ? 1 : 0, d.apto_barra ? 1 : 0, d.activo ? 1 : 0, id
     );
   },
   async remove(id) {

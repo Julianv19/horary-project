@@ -87,11 +87,11 @@ export const Programacion = {
   // shortcut: límite de ~65535 parámetros de Postgres (~10900 turnos); de sobra para una semana.
   async insertarTurnos(programacionId, turnos) {
     if (!turnos.length) return { changes: 0 };
-    const valores = turnos.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
+    const valores = turnos.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ');
     const params = [];
-    for (const t of turnos) params.push(programacionId, t.usuario_id, t.fecha, t.hora_inicio, t.hora_fin, t.orden ?? 0);
+    for (const t of turnos) params.push(programacionId, t.usuario_id, t.fecha, t.hora_inicio, t.hora_fin, t.orden ?? 0, t.cubre_barra ?? 0);
     return db.prepare(
-      `INSERT INTO turno (programacion_id, usuario_id, fecha, hora_inicio, hora_fin, orden) VALUES ${valores}`
+      `INSERT INTO turno (programacion_id, usuario_id, fecha, hora_inicio, hora_fin, orden, cubre_barra) VALUES ${valores}`
     ).run(...params);
   },
 

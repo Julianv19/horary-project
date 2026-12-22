@@ -89,10 +89,12 @@ CREATE TABLE IF NOT EXISTS usuario (
   restriccion_obs   TEXT,
   es_nuevo          INTEGER NOT NULL DEFAULT 0,
   turno_partido     INTEGER NOT NULL DEFAULT 0,   -- 1 = apto para turno partido (2 bloques: almuerzo + noche)
+  apto_barra        INTEGER NOT NULL DEFAULT 0,   -- 1 = puede cubrir barra cuando el titular no la cubre (solo Wings)
   activo           INTEGER NOT NULL DEFAULT 1
 );
 -- Para bases existentes (idempotente):
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS turno_partido INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS apto_barra INTEGER NOT NULL DEFAULT 0;
 
 -- ---------------------------------------------------------------------
 --  HORARIO DE LA SEDE  (apertura/cierre por día de la semana)
@@ -142,10 +144,12 @@ CREATE TABLE IF NOT EXISTS turno (
   hora_inicio      TEXT    NOT NULL,
   hora_fin         TEXT    NOT NULL,
   orden            INTEGER NOT NULL DEFAULT 0,
-  editado_manual   INTEGER NOT NULL DEFAULT 0   -- 1 = ajustado a mano por un admin (se pierde al regenerar)
+  editado_manual   INTEGER NOT NULL DEFAULT 0,  -- 1 = ajustado a mano por un admin (se pierde al regenerar)
+  cubre_barra      INTEGER NOT NULL DEFAULT 0   -- 1 = este bloque cubre la barra (refuerzo de un apto, no el titular)
 );
 -- Para bases existentes (idempotente):
 ALTER TABLE turno ADD COLUMN IF NOT EXISTS editado_manual INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE turno ADD COLUMN IF NOT EXISTS cubre_barra INTEGER NOT NULL DEFAULT 0;
 
 -- ---------------------------------------------------------------------
 --  AUSENCIA  (descanso, licencia, incapacidad, vacaciones)
