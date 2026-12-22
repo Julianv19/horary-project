@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mejorVentana, diasPermitidos, partirJornada } from '../src/services/aforoService.js';
+import { mejorVentana, diasPermitidos, partirJornada, tieneValle } from '../src/services/aforoService.js';
 import { esFestivo } from '../src/lib/fechas.js';
 
 test('esFestivo: festivos de Colombia (fijos, Ley Emiliani y Semana Santa)', () => {
@@ -50,6 +50,16 @@ test('partirJornada divide en dos bloques con hueco y conserva las horas', () =>
 test('partirJornada no parte si la jornada es corta o el día estrecho', () => {
   assert.equal(partirJornada(10, 22, 3, {}, 0, 0), null); // < 4h
   assert.equal(partirJornada(10, 16, 6, {}, 0, 0), null); // ventana de 6h (< 8)
+});
+
+// tieneValle distingue demanda bimodal (parte) de un solo pico (no parte).
+test('tieneValle: true con dos picos y valle, false con un solo pico', () => {
+  const bimodal = { 11: 5, 12: 5, 13: 5, 14: 1, 15: 0, 16: 0, 17: 1, 18: 5, 19: 5, 20: 5 };
+  assert.equal(tieneValle(bimodal, 10, 22), true);
+  // un solo pico sostenido (como la operación real): sin valle interior
+  const unimodal = { 10: 2, 11: 3, 12: 3, 13: 3, 14: 4, 15: 5, 16: 4, 17: 2, 18: 2, 19: 2, 20: 2, 21: 1 };
+  assert.equal(tieneValle(unimodal, 10, 22), false);
+  assert.equal(tieneValle({}, 10, 22), false); // sin demanda
 });
 
 // El motor parte por demanda: con dos picos (almuerzo y noche) y valle en medio,

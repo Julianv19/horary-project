@@ -127,6 +127,23 @@ export function mejorVentana(open, close, L, remHora, nth = 0, rot = 0) {
 // { bloques:[{start,len},{start,len}], score } (demanda total cubierta) o null si
 // no caben con hueco real. El motor compara ese score con el de un bloque único
 // y parte solo cuando cubre MÁS demanda (dos picos con valle en medio).
+// ¿La demanda del día (por hora) tiene dos picos con un valle real en medio?
+// Valle = una hora con demanda ≤ 50% del pico que tiene demanda alta a ambos lados.
+// Con demanda de un solo pico (como la operación real) devuelve false → no se parte.
+export function tieneValle(demHora, wOpen, wClose) {
+  const d = [];
+  for (let h = wOpen; h < wClose; h++) d.push(Math.max(0, demHora[h] || 0));
+  const pico = Math.max(0, ...d);
+  if (pico <= 0) return false;
+  const umbral = pico * 0.5;
+  for (let i = 0; i < d.length; i++) {
+    if (d[i] <= umbral &&
+        d.slice(0, i).some((v) => v > umbral) &&
+        d.slice(i + 1).some((v) => v > umbral)) return true;
+  }
+  return false;
+}
+
 export function partirJornada(wOpen, wClose, L, remHora, nth = 0, rot = 0) {
   if (L < 4 || (wClose - wOpen) < 8) return null;
   const Lm = Math.ceil(L / 2);
@@ -317,6 +334,11 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       for (let h = hi; h < hf; h++) rem[dm.rol_id][h] = (rem[dm.rol_id][h] || 0) + dm.personas;
     }
 
+    // Demanda ORIGINAL del día por rol (antes de descontar): decide si hay valle
+    // real para justificar partir (la colocación sí usa la demanda restante `rem`).
+    const demOrig = {};
+    for (const rolId of Object.keys(rem)) demOrig[rolId] = { ...rem[rolId] };
+
     const descontar = (rolId, ini, fin) => {
       if (!rem[rolId]) return;
       for (let h = ini; h < fin; h++) if (rem[rolId][h] > 0) rem[rolId][h] -= 1;
@@ -350,11 +372,13 @@ export async function generar(sedeId, semanaInicio, opciones = {}) {
       const nth = (nthPorRol[p.c.rol_id] = (nthPorRol[p.c.rol_id] ?? 0) + 1) - 1;
       const rot = dia + semanaIdx;
 
-      // El motor parte el turno (dos bloques, almuerzo + noche) cuando cubre MÁS
-      // demanda que un bloque único (dos picos con valle en medio). Si no, uno.
-      // No se parte a quien tiene turno fijo (admin / restricción).
+      // El motor parte el turno (dos bloques, almuerzo + noche) solo si la demanda
+      // real del día tiene un VALLE verdadero (dos picos con caída en medio) y, además,
+      // dos bloques cubren más que uno. No se parte a quien tiene turno fijo.
       const unico = mejorVentana(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
-      const partido = p.forcedTurno ? null : partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
+      const partido = (p.forcedTurno || !tieneValle(demOrig[p.c.rol_id] || {}, wOpen, wClose))
+        ? null
+        : partirJornada(wOpen, wClose, L, rem[p.c.rol_id] || {}, nth, rot);
       if (partido && partido.score > (unico.score ?? 0)) {
         partido.bloques.forEach((b, i) => {
           turnos.push({ usuario_id: p.c.id, fecha: fechas[dia], hora_inicio: numeroAHora(b.start), hora_fin: numeroAHora(b.start + b.len), orden: i });
